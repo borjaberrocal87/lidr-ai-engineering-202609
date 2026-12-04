@@ -23,6 +23,12 @@ Cost discipline: debug the mechanics first with ``--memory --stub`` and the
 simple transcript (only two cheap LLM calls, no Docker/Postgres); the deliverable
 run uses the real checkpointer + retrieval on the complex transcript:
 
+Multi-agent (live) mode: ``--live`` drives the multi-agent graph instead, pausing
+at each human gate (structure review, then final review) and reading the decision
+as JSON from stdin; ``--auto`` accepts every gate. It needs the real retrieval
+stack (``estimate_one`` over the historical-task corpus); ``--stub`` only applies
+to the 5-node "before" graph.
+
     # offline mechanics smoke (needs OPENAI_API_KEY only)
     uv run python scripts/run_graph_s13.py --memory --stub \\
         --transcript examples/session-12/sample_transcript_simple.txt
@@ -127,9 +133,7 @@ async def _run_live(
     from langgraph.types import Command
 
     config = {"configurable": {"thread_id": estimation_id}}
-    await graph.ainvoke(
-        {"transcript": transcript, "estimation_id": estimation_id}, config
-    )
+    await graph.ainvoke({"transcript": transcript, "estimation_id": estimation_id}, config)
     while True:
         snapshot = await graph.aget_state(config)
         interrupts = getattr(snapshot, "interrupts", ()) or ()

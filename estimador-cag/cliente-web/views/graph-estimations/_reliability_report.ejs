@@ -1,6 +1,6 @@
 <%
-  const report = report || {};
-  const confidence = report.overall_confidence || '-';
+  const data = report || {};
+  const confidence = data.overall_confidence || '-';
   const confidenceClass = confidence === 'high' ? 'text-green-300' : (confidence === 'low' ? 'text-yellow-200' : 'text-brand');
 %>
 <div class="rounded-md border border-white/10 bg-white/5 p-4">
@@ -12,19 +12,19 @@
     <div>
       <p class="text-white/50 text-xs font-bold tracking-tight mb-1">Tareas groundadas</p>
       <p class="text-white font-bold text-lg">
-        <%= Math.round((report.grounded_task_ratio || 0) * 100) %>%
+        <%= Math.round((data.grounded_task_ratio || 0) * 100) %>%
       </p>
     </div>
   </div>
 
-  <% if (report.summary) { %>
-    <p class="text-white/70 text-sm"><%= report.summary %></p>
+  <% if (data.summary) { %>
+    <p class="text-white/70 text-sm"><%= data.summary %></p>
   <% } %>
 
-  <% if (report.weak_points && report.weak_points.length) { %>
+  <% if (data.weak_points && data.weak_points.length) { %>
     <p class="text-white/50 text-xs font-bold tracking-tight mt-4 mb-1">Puntos débiles</p>
     <ul class="list-disc list-inside text-yellow-100/80 text-sm space-y-1">
-      <% report.weak_points.forEach((point) => { %><li><%= point %></li><% }); %>
+      <% data.weak_points.forEach((point) => { %><li><%= point %></li><% }); %>
     </ul>
   <% } %>
 </div>
