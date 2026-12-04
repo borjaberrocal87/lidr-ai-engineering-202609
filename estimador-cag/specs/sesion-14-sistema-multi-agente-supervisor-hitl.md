@@ -638,16 +638,21 @@ def review_reasons(state: SupervisorState) -> list[str]:
     reasons: list[str] = []
     confidence = state.get("confidence")
     if confidence is not None and confidence < settings.supervisor_confidence_threshold:
-        reasons.append(f"confidence {confidence:.2f} is below the "
-                       f"{settings.supervisor_confidence_threshold:.2f} threshold")
+        reasons.append(
+            f"confidence {confidence:.2f} is below the "
+            f"{settings.supervisor_confidence_threshold:.2f} threshold"
+        )
     if state.get("out_of_range"):
-        reasons.append("at least one component falls outside the plausible range "
-                       "implied by its historical references")
+        reasons.append(
+            "at least one component falls outside the plausible range "
+            "implied by its historical references"
+        )
     total = len(state.get("components") or [])
     grounded = state.get("grounded_components") or 0
     if total and (grounded / total) < settings.supervisor_min_grounded_ratio:
-        reasons.append(f"only {grounded}/{total} components have any precedent "
-                       "in the historical budgets")
+        reasons.append(
+            f"only {grounded}/{total} components have any precedent in the historical budgets"
+        )
     return reasons
 ```
 

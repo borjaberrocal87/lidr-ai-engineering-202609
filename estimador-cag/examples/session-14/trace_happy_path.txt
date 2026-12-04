@@ -1,0 +1,94 @@
+==============================================================================
+SESSION 14 — SUPERVISOR MULTI-AGENT RUN
+==============================================================================
+estimation_id : s14-sample_transcript_happy_path
+status        : needs_review
+confidence    : 0.757
+
+ROUTING HISTORY
+   1. requirements_extractor [llm] — The transcript is present but no requirements or components have been extracted yet, so the requirements_extractor must run next to produce those outputs.
+   2. budget_searcher [llm] — State has transcript, extracted requirements, and 7 classified components but no budget_matches (0/7); budget_searcher must run to find reference hours before an estimate can be generated.
+   3. estimate_generator [llm] — Requirements and components exist and budget_searcher has produced 21 references (covering 6/7 components); the next step is estimate_generator to consolidate those budget matches into an engineer-hour estimate (validation comes after).
+   4. coherence_validator [llm] — Transcript, requirements, components, budget_matches (partial) and the estimate are present; the only missing step is validation, so run the coherence_validator to check the estimate.
+   5. human_review_gate [llm] — All artifacts exist—requirements, components, budget_matches, estimate—and the coherence_validator has run; no further specialist can make progress, so finish.
+
+AGENT CONTRIBUTIONS
+   1. supervisor · route · tool=— · outcome=ok · 3830 ms — -> requirements_extractor (llm): The transcript is present but no requirements or components have been extracted yet, so the requirements_extractor must run next to produce those outputs.
+   1. requirements_extractor · extract_requirements · tool=— · outcome=ok · 33177 ms — 12 requirements extracted from the transcript
+   1. requirements_extractor · classify_components · tool=— · outcome=ok · 30744 ms — 7 components classified
+   2. supervisor · route · tool=— · outcome=ok · 3059 ms — -> budget_searcher (llm): State has transcript, extracted requirements, and 7 classified components but no budget_matches (0/7); budget_searcher must run to find reference hours before an estimate can be generated.
+   2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — 4 historical items for 'Authentication Service (Rails) (backend)'; hours=[120, 220, 210, 150]
+   2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — 4 historical items for 'OAuth 2.0 Authorization Server (backend)'; hours=[120, 220, 210, 240]
+   2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — 4 historical items for 'JWT Token Management (backend)'; hours=[120, 210, 240, 220]
+   2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — 4 historical items for 'Multi-tenant Security & Rate Limiting (backend)'; hours=[120, 220, 210, 240]
+   2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — 1 historical items for 'Persistent Storage (PostgreSQL) (infrastructure)'; hours=[190]
+   2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — no historical items for 'Cache & Jobs (Redis) (infrastructure)'
+   2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — 4 historical items for 'Platform Integration & Compatibility (integration)'; hours=[260, 190, 190, 170]
+   3. supervisor · route · tool=— · outcome=ok · 6048 ms — -> estimate_generator (llm): Requirements and components exist and budget_searcher has produced 21 references (covering 6/7 components); the next step is estimate_generator to consolidate those budget matches into an engineer-hour estimate (validation comes after).
+   3. estimate_generator · calculate_estimate · tool=calculate_estimate · outcome=ok · 0 ms — total=1385.6h across 7 components
+   4. supervisor · route · tool=— · outcome=ok · 4271 ms — -> coherence_validator (llm): Transcript, requirements, components, budget_matches (partial) and the estimate are present; the only missing step is validation, so run the coherence_validator to check the estimate.
+   4. coherence_validator · validate_estimate · tool=validate_estimate · outcome=ok · 0 ms — 1 issue(s) found
+   5. supervisor · route · tool=— · outcome=ok · 3022 ms — -> human_review_gate (llm): All artifacts exist—requirements, components, budget_matches, estimate—and the coherence_validator has run; no further specialist can make progress, so finish.
+
+REQUIREMENTS
+  - Deliver a single backend authentication service for the platform.
+  - Implement OAuth 2.0 Authorization Code grant flow (authorization endpoint and authorization code issuance).
+  - Provide an OAuth 2.0 token endpoint to exchange authorization codes for access tokens.
+  - Issue and support refresh tokens and implement a token refresh endpoint.
+  - Manage sessions using JWTs (issue and validate JWT session/access tokens).
+  - Sign and validate JWTs for issued tokens.
+  - Enforce strict token isolation per tenant/client so tokens cannot be used across tenants.
+  - Implement per-tenant (per-client) rate limiting from day one.
+  - Build the service using Ruby on Rails.
+  - Use PostgreSQL for persistent storage of clients, authorization codes, tokens and configuration.
+  - Use Redis for caching and for background job/queue processing.
+  - Integrate the new authentication service without requiring changes to existing production platform components.
+
+COMPONENTS
+  - Authentication Service (Rails) [backend]
+  - OAuth 2.0 Authorization Server [backend]
+  - JWT Token Management [backend]
+  - Multi-tenant Security & Rate Limiting [backend]
+  - Persistent Storage (PostgreSQL) [infrastructure]
+  - Cache & Jobs (Redis) [infrastructure]
+  - Platform Integration & Compatibility [integration]
+
+BUDGET MATCHES (21)
+  - Authentication Service (Rails): 120.0h (ref BUD-2024-001, distance 0.5)
+  - Authentication Service (Rails): 220.0h (ref BUD-2024-003, distance 0.75)
+  - Authentication Service (Rails): 210.0h (ref BUD-2024-007, distance 0.75)
+  - Authentication Service (Rails): 150.0h (ref BUD-2024-007, distance 0.75)
+  - OAuth 2.0 Authorization Server: 120.0h (ref BUD-2024-001, distance 0.25)
+  - OAuth 2.0 Authorization Server: 220.0h (ref BUD-2024-003, distance 0.75)
+  - OAuth 2.0 Authorization Server: 210.0h (ref BUD-2024-007, distance 0.75)
+  - OAuth 2.0 Authorization Server: 240.0h (ref BUD-2024-014, distance 0.75)
+  - JWT Token Management: 120.0h (ref BUD-2024-001, distance 0.0)
+  - JWT Token Management: 210.0h (ref BUD-2024-007, distance 0.5)
+  - JWT Token Management: 240.0h (ref BUD-2024-014, distance 0.5)
+  - JWT Token Management: 220.0h (ref BUD-2024-003, distance 0.75)
+  - Multi-tenant Security & Rate Limiting: 120.0h (ref BUD-2024-001, distance 0.1667)
+  - Multi-tenant Security & Rate Limiting: 220.0h (ref BUD-2024-003, distance 0.8333)
+  - Multi-tenant Security & Rate Limiting: 210.0h (ref BUD-2024-007, distance 0.8333)
+  - Multi-tenant Security & Rate Limiting: 240.0h (ref BUD-2024-014, distance 0.8333)
+  - Persistent Storage (PostgreSQL): 190.0h (ref BUD-2024-017, distance 0.75)
+  - Platform Integration & Compatibility: 260.0h (ref BUD-2024-014, distance 0.6667)
+  - Platform Integration & Compatibility: 190.0h (ref BUD-2024-017, distance 0.6667)
+  - Platform Integration & Compatibility: 190.0h (ref BUD-2024-009, distance 0.6667)
+  - Platform Integration & Compatibility: 170.0h (ref BUD-2024-013, distance 0.6667)
+
+ESTIMATE
+  - Authentication Service (Rails): 207.0h — Median of 4 historical reference(s) plus a 15% contingency.
+  - OAuth 2.0 Authorization Server: 247.2h — Median of 4 historical reference(s) plus a 15% contingency.
+  - JWT Token Management: 247.2h — Median of 4 historical reference(s) plus a 15% contingency.
+  - Multi-tenant Security & Rate Limiting: 247.2h — Median of 4 historical reference(s) plus a 15% contingency.
+  - Persistent Storage (PostgreSQL): 218.5h — Median of 1 historical reference(s) plus a 15% contingency.
+  - Cache & Jobs (Redis): unbudgeted — No historical reference found; not estimated (unbudgeted).
+  - Platform Integration & Compatibility: 218.5h — Median of 4 historical reference(s) plus a 15% contingency.
+  TOTAL: 1385.6h
+
+VALIDATION
+  ok: False
+  - 'Cache & Jobs (Redis)' has no historical reference (unbudgeted).
+
+ERRORS / ISSUES
+  - 'Cache & Jobs (Redis)' has no historical reference (unbudgeted).

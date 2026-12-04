@@ -22,5 +22,5 @@ colas. Preferimos no salir de ahí.
 [00:01:58] Consultor: Entendido: un único componente, el backend OAuth 2.0 con JWT, multi-tenant
 y rate limiting, sobre Rails y Postgres.
 
-[00:02:12] Elena: Exacto. No hay más piezas en esta fase. Con una estimación de esfuerzo esta
-semana arrancamos.
+[00:02:12] Elena: Exacto. No hay más piezas en esta fase: el resto de la plataforma ya está en
+producción y no lo tocamos.

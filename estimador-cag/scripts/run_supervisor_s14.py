@@ -26,6 +26,12 @@ Run variants::
         --transcript examples/session-14/sample_transcript_edge_case.txt \\
         --out examples/session-14/trace_edge_case.txt
 
+    # Offline gate demo: no precedent in the corpus (`--stub-empty`), pause and
+    # reject the automatic estimate
+    uv run python scripts/run_supervisor_s14.py --memory --stub-empty \\
+        --transcript examples/session-14/sample_transcript_edge_case.txt \\
+        --decision reject --out examples/session-14/trace_edge_case.txt
+
     # Level 3 demo: an agent reaches for a tool it does not hold and the denial
     # lands in the audit log without killing the run
     uv run python scripts/run_supervisor_s14.py --memory --stub --violate
@@ -89,6 +95,21 @@ def _load_stub_backend() -> BudgetSearchBackend:
 
 def _thread_config(estimation_id: str) -> dict[str, Any]:
     return {"configurable": {"thread_id": f"{_THREAD_PREFIX}:{estimation_id}"}}
+
+
+def _empty_backend() -> BudgetSearchBackend:
+    """Retrieval that finds nothing: simulates a transcript with no precedent.
+
+    The Session 12 stub is deliberately generous (it matches on the category
+    word), so with the offline stub almost every component looks grounded. This
+    backend models the opposite: a corpus with no historical analog, which is
+    exactly the condition that must trip the human review gate.
+    """
+
+    async def backend(_args: SearchBudgetsArgs) -> list[dict[str, Any]]:
+        return []
+
+    return backend
 
 
 async def _probe_violation(backend: BudgetSearchBackend) -> None:
@@ -162,8 +183,10 @@ async def _main_async(args: argparse.Namespace) -> int:
     configure_logfire()  # no FastAPI app in the CLI; spans + httpx only.
 
     settings = get_settings()
-    if args.stub:
-        backend: BudgetSearchBackend | None = _load_stub_backend()
+    if args.stub_empty:
+        backend: BudgetSearchBackend | None = _empty_backend()
+    elif args.stub:
+        backend = _load_stub_backend()
     else:
         backend = make_budget_search_backend(
             top_k=settings.graph_search_top_k,
@@ -220,6 +243,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--estimation-id", default=None)
     parser.add_argument("--memory", action="store_true", help="In-process MemorySaver.")
     parser.add_argument("--stub", action="store_true", help="Offline retrieval stub.")
+    parser.add_argument(
+        "--stub-empty",
+        action="store_true",
+        help="Offline retrieval that finds nothing (no-precedent condition).",
+    )
     parser.add_argument("--out", default=None, help="Write the rendered run here.")
     parser.add_argument(
         "--decision",
