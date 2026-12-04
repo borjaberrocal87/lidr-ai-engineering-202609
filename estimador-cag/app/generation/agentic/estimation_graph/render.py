@@ -55,16 +55,44 @@ def render_run(state: Mapping[str, Any]) -> str:
 
     lines += ["", "ESTIMATE"]
     estimate = state.get("estimate") or {}
-    estimate_components = estimate.get("components") or []
-    if not estimate_components:
-        lines.append("  (none)")
-    for component in estimate_components:
-        hours = component.get("estimated_hours")
-        hours_text = "unbudgeted" if component.get("unbudgeted") else f"{hours}h"
+    modules = estimate.get("modules") or []
+    if modules:
+        for module in modules:
+            lines.append(f"  - {module.get('name')}")
+            for task in module.get("tasks") or []:
+                hours = task.get("estimated_hours")
+                hours_text = f"{hours}h" if hours is not None else "NO MATCH"
+                lines.append(f"      · {task.get('name')}: {hours_text}")
         lines.append(
-            f"  - {component.get('name')}: {hours_text} — {component.get('rationale', '')}"
+            f"  TOTAL: {estimate.get('total_engineer_hours', 0)}h "
+            f"({estimate.get('total_engineer_days', 0)} días, "
+            f"confianza {estimate.get('confidence')})"
         )
-    lines.append(f"  TOTAL: {estimate.get('total_hours', 0)}h")
+    else:
+        estimate_components = estimate.get("components") or []
+        if not estimate_components:
+            lines.append("  (none)")
+        for component in estimate_components:
+            hours = component.get("estimated_hours")
+            hours_text = "unbudgeted" if component.get("unbudgeted") else f"{hours}h"
+            lines.append(
+                f"  - {component.get('name')}: {hours_text} — {component.get('rationale', '')}"
+            )
+        lines.append(f"  TOTAL: {estimate.get('total_hours', 0)}h")
+
+    analysis_report = state.get("analysis_report") or {}
+    if analysis_report:
+        lines += ["", "RELIABILITY REPORT"]
+        lines.append(f"  overall_confidence   : {analysis_report.get('overall_confidence')}")
+        lines.append(f"  grounded_task_ratio  : {analysis_report.get('grounded_task_ratio')}")
+        for weak_point in analysis_report.get("weak_points") or []:
+            lines.append(f"  - {weak_point}")
+        if analysis_report.get("summary"):
+            lines.append(f"  summary: {analysis_report['summary']}")
+
+    proposal = state.get("proposal")
+    if proposal:
+        lines += ["", "COMMERCIAL PROPOSAL", str(proposal)]
 
     errors = state.get("errors") or []
     if errors:
