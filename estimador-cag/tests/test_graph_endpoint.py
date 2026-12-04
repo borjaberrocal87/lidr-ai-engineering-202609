@@ -250,6 +250,46 @@ def test_state_reads_the_current_snapshot() -> None:
     assert response.json()["pending_gate"]["gate"] == "structure_review"
 
 
+def test_state_reports_running_while_a_node_is_in_flight() -> None:
+    graph = FakeGraph()
+    graph.snapshot = FakeSnapshot(
+        {"estimation_id": "est-1", "complexity": "medium"},
+        next_nodes=("structure_agent",),
+        interrupts=(),
+    )
+    try:
+        response = _client(graph).get("/api/v1/graph/estimate/est-1/state")
+    finally:
+        _cleanup()
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["state"] == "running"
+    assert payload["pending_gate"] is None
+
+
+def test_progress_reports_running_mid_flight() -> None:
+    graph = FakeGraph()
+    graph.snapshot = FakeSnapshot(
+        {"estimation_id": "est-1", "complexity": "medium"},
+        next_nodes=("structure_agent",),
+        interrupts=(),
+    )
+    activity = GraphActivityLog()
+    activity.append(
+        "est-1", [{"node": "classifier", "label": "Clasificador", "message": "Complejidad medium."}]
+    )
+    try:
+        response = _client(graph, activity).get("/api/v1/graph/estimate/est-1/progress")
+    finally:
+        _cleanup()
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["state"] == "running"
+    assert payload["activity"][0]["node"] == "classifier"
+
+
 def test_progress_returns_the_activity_feed() -> None:
     graph = FakeGraph()
     activity = GraphActivityLog()

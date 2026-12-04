@@ -75,17 +75,34 @@ def _run_config(estimation_id: str) -> dict[str, Any]:
     return {"configurable": {"thread_id": estimation_id}}
 
 
-def _is_paused(snapshot: Any) -> bool:
-    return bool(getattr(snapshot, "next", ()) or ())
+def _pending_interrupts(snapshot: Any) -> tuple[Any, ...]:
+    return tuple(getattr(snapshot, "interrupts", ()) or ())
+
+
+def _has_pending_gate(snapshot: Any) -> bool:
+    """True solo si hay un ``interrupt`` real esperando decisión humana.
+
+    ``next`` NO sirve para esto: mientras un nodo se ejecuta (p. ej. una llamada
+    larga a gpt-5), LangGraph deja ``next`` apuntando al nodo en curso y el
+    snapshot parece "pausado" aunque no haya ningún gate. Distinguimos por los
+    ``interrupts``.
+    """
+    return bool(_pending_interrupts(snapshot))
+
+
+def _snapshot_state(snapshot: Any) -> str:
+    """``paused`` (gate esperando) · ``running`` (en vuelo) · ``completed``."""
+    if _has_pending_gate(snapshot):
+        return "paused"
+    return "running" if (getattr(snapshot, "next", ()) or ()) else "completed"
 
 
 def _snapshot_to_state(estimation_id: str, snapshot: Any) -> GraphRunState:
     """Convierte un ``StateSnapshot`` de LangGraph en el ``GraphRunState`` público."""
     values = getattr(snapshot, "values", {}) or {}
-    paused = _is_paused(snapshot)
+    interrupts = _pending_interrupts(snapshot)
     pending_gate = None
-    interrupts = getattr(snapshot, "interrupts", ()) or ()
-    if paused and interrupts:
+    if interrupts:
         gate_value = getattr(interrupts[0], "value", None) or {}
         pending_gate = PendingGate(
             gate=gate_value.get("gate", "unknown"),
@@ -98,7 +115,7 @@ def _snapshot_to_state(estimation_id: str, snapshot: Any) -> GraphRunState:
         )
     return GraphRunState(
         estimation_id=estimation_id,
-        state="paused" if paused else "completed",
+        state=_snapshot_state(snapshot),
         pending_gate=pending_gate,
         complexity=values.get("complexity"),
         structure=values.get("structure"),
@@ -112,12 +129,8 @@ def _snapshot_to_state(estimation_id: str, snapshot: Any) -> GraphRunState:
 
 
 def _progress_state(state: GraphRunState) -> str:
-    """``paused`` / ``completed`` / ``running`` a partir del snapshot y el status."""
-    if state.state == "paused":
-        return "paused"
-    if state.status is not None or state.proposal is not None:
-        return "completed"
-    return "running"
+    """El estado ya viene derivado del snapshot: running / paused / completed."""
+    return state.state
 
 
 async def _stream_graph(
@@ -212,7 +225,7 @@ async def resume_graph(
     config = _run_config(estimation_id)
     try:
         snapshot = await graph.aget_state(config)
-        if not _is_paused(snapshot):
+        if not _has_pending_gate(snapshot):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="La ejecución no tiene ningún gate humano pendiente.",
@@ -300,7 +313,7 @@ async def resume_graph_stream(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="No se pudo leer el estado del grafo.",
         ) from exc
-    if not _is_paused(snapshot):
+    if not _has_pending_gate(snapshot):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="La ejecución no tiene ningún gate humano pendiente.",

@@ -151,6 +151,29 @@ test("GET show?live=1 renders the Dragon Ball agents panel", async () => {
   assert.match(response.text, /Shenron/);
 });
 
+test("GET show renders the live panel for a running run without ?live=1", async () => {
+  const client = fakeClient({
+    getState: async () => ({
+      estimation_id: "est-1",
+      state: "running",
+      estimate: null,
+      analysis_report: null,
+      proposal: null,
+      status: null,
+    }),
+    getProgress: async () => ({
+      state: "running",
+      activity: [
+        { node: "classifier", label: "Clasificador", message: "Complejidad medium." },
+      ],
+    }),
+  });
+  const response = await request(makeApp(client)).get("/graph-estimations/est-1");
+  assert.equal(response.status, 200);
+  assert.match(response.text, /Los agentes están trabajando/);
+  assert.match(response.text, /Maestro Roshi/);
+});
+
 test("GET show renders the structure gate for a paused run", async () => {
   const response = await request(makeApp(fakeClient())).get("/graph-estimations/est-1");
   assert.equal(response.status, 200);
