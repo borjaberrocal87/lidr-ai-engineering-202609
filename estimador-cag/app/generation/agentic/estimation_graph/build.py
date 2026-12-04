@@ -5,14 +5,14 @@ El grafo del pre-ejercicio eran cinco nodos secuenciales por componente
 directo lo re-expresa como un pipeline de AGENTES ESPECIALIZADOS con dos
 handovers explícitos y dos gates humanos:
 
-    START → classifier_agent
-    classifier_agent      ──Command(goto)──▶  structure_agent      (HANDOVER 1)
-    structure_agent       ──edge──▶           human_gate_structure (interrupt #1)
-    human_gate_structure  ──Send fan-out──▶   estimate_task_hours × N  (paralelo)
-    estimate_task_hours   ──edge──▶           recover_and_handover (join)
-    recover_and_handover  ──Command(goto)──▶  analysis_agent       (HANDOVER 2)
-    analysis_agent        ──edge──▶           human_gate_analysis  (interrupt #2)
-    human_gate_analysis   ──conditional──▶    proposal_agent | END
+    START -> classifier_agent
+    classifier_agent      --Command(goto)--> structure_agent      (HANDOVER 1)
+    structure_agent       --edge-->          human_gate_structure (interrupt #1)
+    human_gate_structure  --Send fan-out-->  estimate_task_hours x N (paralelo)
+    estimate_task_hours   --edge-->          recover_and_handover (join)
+    recover_and_handover  --Command(goto)--> analysis_agent       (HANDOVER 2)
+    analysis_agent        --edge-->          human_gate_analysis  (interrupt #2)
+    human_gate_analysis   --conditional-->   proposal_agent | END
 
 Dos nodos enrutan con ``Command(goto=..., update=...)`` — los handovers que pasan
 control Y estado. Dos nodos llaman a ``interrupt()`` — los gates humanos. El
@@ -74,7 +74,11 @@ def fan_out_hours(state: EstimationState):
     sends = [
         Send(
             "estimate_task_hours",
-            {"module": module["name"], "task": task["name"], "description": task.get("description")},
+            {
+                "module": module["name"],
+                "task": task["name"],
+                "description": task.get("description"),
+            },
         )
         for module in modules
         for task in (module.get("tasks") or [])

@@ -499,6 +499,67 @@ def make_budget_search_backend(
     return backend
 
 
+def make_task_hours_estimator(
+    *,
+    top_k: int | None = None,
+    distance_threshold: float | None = None,
+) -> Any | None:
+    """Factoría del estimador de horas por tarea del fan-out del grafo (S10).
+
+    Devuelve un callable ``(module, task, description) -> TaskHoursEstimate`` que
+    envuelve el ``estimate_one`` determinista del pipeline RAG. Se construye aquí
+    (composition root) porque ``app/generation/agentic`` no puede importar a su
+    hermano ``generation.rag``; el contrato de capas lo verifica
+    ``tests/test_layering.py``. ``None`` sin embeddings configurados.
+    """
+    embedder = get_embedder()
+    if embedder is None:
+        return None
+
+    from app.generation.rag.task_hours import estimate_one
+
+    settings = get_settings()
+    store = get_chunk_store()
+    session_factory = get_async_session_factory()
+    reranker = get_reranker()
+
+    async def estimator(module: str, task: str, description: str | None) -> Any:
+        runtime = get_runtime_retrieval_config()
+        rerank = runtime.effective_rerank()
+        return await estimate_one(
+            module,
+            task,
+            description,
+            store=store,
+            session_factory=session_factory,
+            embedder=embedder,
+            reranker=reranker if rerank else None,
+            top_k=top_k if top_k is not None else runtime.effective_task_hours_top_k(),
+            distance_threshold=(
+                distance_threshold
+                if distance_threshold is not None
+                else runtime.effective_task_hours_distance_threshold()
+            ),
+            search_mode=runtime.effective_search_mode(),
+            rerank=rerank,
+            recall_k=settings.retrieval_recall_top_k,
+            rerank_top_n=settings.rerank_top_n,
+            rrf_k=settings.rrf_k,
+            synthesis_enabled=runtime.effective_synthesis(),
+            synthesis_threshold=settings.synthesis_contradiction_threshold,
+        )
+
+    return estimator
+
+
+@lru_cache
+def get_graph_activity() -> Any:
+    """Feed de actividad en vivo del grafo, uno por proceso."""
+    from app.generation.agentic.estimation_graph.activity import GraphActivityLog
+
+    return GraphActivityLog.from_settings(get_settings())
+
+
 # --- Sesión 7 (directo) — una factoría por estrategia de chunking --------------
 
 
