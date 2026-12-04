@@ -1,28 +1,49 @@
 """Postgres checkpointer wiring for the estimation graph (Session 13, Level 2).
 
 The graph persists state per ``thread_id`` in the SAME project Postgres that holds
-the pgvector embeddings — the checkpointer creates its own tables (``checkpoints``,
-``checkpoint_writes``, ``checkpoint_blobs``) and coexists with them. No new
-infrastructure and no Alembic migration.
+the pgvector embeddings — the checkpointer creates its own tables
+(``checkpoints``, ``checkpoint_writes``, ``checkpoint_blobs``) and coexists with
+them. No new infrastructure and no Alembic migration.
 
 LangGraph's ``AsyncPostgresSaver`` is built on **psycopg3 (async)**, so it wants a
 plain libpq DSN (``postgresql://user:pass@host/db``) — NOT the SQLAlchemy
 ``postgresql+psycopg://`` / ``+asyncpg`` forms. ``saver_conninfo`` derives it from
 the single ``database_url`` by stripping the driver token, mirroring
 ``_async_database_url`` in ``app/foundation/persistence/database.py``.
+
+Live-session change (Sesión 13): el flujo PAUSA en dos gates humanos y puede
+quedarse minutos o días antes de reanudarse. Una conexión única de larga vida
+(``from_conn_string`` del pre-ejercicio) puede caer por el servidor o un NAT
+durante ese idle, y el resume chocaría con un socket muerto. Respaldamos el saver
+con un ``AsyncConnectionPool``: valida/reconecta conexiones al sacarlas, así un
+resume días después obtiene una conexión viva. El saver necesita cada conexión en
+``autocommit``, con los prepares de servidor apagados y un ``dict_row`` — los
+mismos kwargs que fijaba ``from_conn_string``, pasados aquí por el pool.
 """
 
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 import structlog
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from psycopg.rows import dict_row
+from psycopg_pool import AsyncConnectionPool
 
 from app.config import Settings, get_settings
 
 log = structlog.get_logger(__name__)
+
+# El AsyncPostgresSaver requiere conexiones con esta forma (espeja from_conn_string).
+_CONNECTION_KWARGS: dict[str, Any] = {
+    "autocommit": True,
+    "prepare_threshold": 0,
+    "row_factory": dict_row,
+}
+_POOL_MIN_SIZE = 1
+_POOL_MAX_SIZE = 10
 
 
 def saver_conninfo(settings: Settings | None = None) -> str:
@@ -39,16 +60,30 @@ def saver_conninfo(settings: Settings | None = None) -> str:
 
 
 @asynccontextmanager
-async def open_checkpointer(settings: Settings | None = None) -> AsyncIterator[AsyncPostgresSaver]:
-    """Open an ``AsyncPostgresSaver`` over the project Postgres and set it up.
+async def open_checkpointer(
+    settings: Settings | None = None,
+) -> AsyncIterator[AsyncPostgresSaver]:
+    """Open a pooled ``AsyncPostgresSaver`` over the project Postgres and set it up.
 
     ``setup()`` is idempotent — it creates the checkpointer tables on first run and
     is a no-op afterwards — so calling it on every startup is safe. Use as an async
-    context manager (entered in the app lifespan) so the connection is closed on
-    shutdown.
+    context manager (entered in the app lifespan) so the pool is closed on shutdown.
+    The pool reconnects dropped connections, so a resume after a long human pause
+    always gets a live connection.
     """
     conninfo = saver_conninfo(settings)
-    async with AsyncPostgresSaver.from_conn_string(conninfo) as checkpointer:
+    pool = AsyncConnectionPool(
+        conninfo=conninfo,
+        min_size=_POOL_MIN_SIZE,
+        max_size=_POOL_MAX_SIZE,
+        kwargs=_CONNECTION_KWARGS,
+        open=False,
+    )
+    await pool.open(wait=True)
+    try:
+        checkpointer = AsyncPostgresSaver(pool)
         await checkpointer.setup()
-        log.info("graph.checkpointer_ready")
+        log.info("graph.checkpointer_ready", pool_max=_POOL_MAX_SIZE)
         yield checkpointer
+    finally:
+        await pool.close()
