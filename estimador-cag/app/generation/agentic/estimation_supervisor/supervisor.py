@@ -155,9 +155,7 @@ def _fallback_next(state: SupervisorState, dispatched: set[str]) -> SupervisorTa
     """The first agent that can make progress, in canonical order; else the gate."""
 
     for agent in _ORDER:
-        if agent not in dispatched and _is_legal(
-            agent, state, dispatched, budget_hit=False
-        ):
+        if agent not in dispatched and _is_legal(agent, state, dispatched, budget_hit=False):
             return agent
     return "human_review_gate"
 
@@ -198,7 +196,7 @@ def make_supervisor(
                     target = "human_review_gate" if chosen == "finish" else chosen
                     reason = decision.reason or ""
                     source = "llm"
-                except Exception as exc:  # noqa: BLE001 — a broken router falls back.
+                except Exception as exc:
                     log.warning("supervisor.route_failed", error=str(exc)[:200])
                     target = None
                     reason = f"router unavailable: {exc}"
@@ -208,9 +206,7 @@ def make_supervisor(
                 target = "human_review_gate"
                 reason = f"step budget exhausted ({max_steps}); finishing"
 
-            if target is None or not _is_legal(
-                target, state, dispatched, budget_hit=budget_hit
-            ):
+            if target is None or not _is_legal(target, state, dispatched, budget_hit=budget_hit):
                 fallback = _fallback_next(state, dispatched)
                 reason = f"{reason} | guard -> {fallback}".strip(" |")
                 target = fallback

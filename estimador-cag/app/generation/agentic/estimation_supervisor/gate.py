@@ -38,9 +38,7 @@ from app.generation.agentic.estimation_supervisor.state import SupervisorState
 log = structlog.get_logger(__name__)
 
 
-def review_reasons(
-    state: SupervisorState, settings: Settings | None = None
-) -> list[str]:
+def review_reasons(state: SupervisorState, settings: Settings | None = None) -> list[str]:
     """The trigger conditions that currently hold. Empty list == ship it."""
 
     settings = settings or get_settings()
@@ -63,22 +61,21 @@ def review_reasons(
     grounded = state.get("grounded_components") or 0
     if total and (grounded / total) < settings.supervisor_min_grounded_ratio:
         reasons.append(
-            f"only {grounded}/{total} components have any precedent in the "
-            "historical budgets"
+            f"only {grounded}/{total} components have any precedent in the historical budgets"
         )
 
     return reasons
 
 
-def needs_human_review(
-    state: SupervisorState, settings: Settings | None = None
-) -> bool:
+def needs_human_review(state: SupervisorState, settings: Settings | None = None) -> bool:
     """Whether this estimate must stop for a person."""
 
     return bool(review_reasons(state, settings))
 
 
-def _apply_decision(state: SupervisorState, decision: dict[str, Any]) -> tuple[dict, str]:
+def _apply_decision(
+    state: SupervisorState, decision: dict[str, Any]
+) -> tuple[dict[str, Any], str]:
     """Fold the human's answer into the estimate. Returns ``(estimate, status)``."""
 
     estimate = dict(state.get("estimate") or {})
@@ -150,13 +147,14 @@ async def human_review_gate(state: SupervisorState) -> dict[str, Any]:
     started = time.perf_counter()
     with span("gate: human_review"):
         estimate, status = _apply_decision(state, decision)
+        decision_name = decision.get("decision") or decision.get("action") or "approve"
         contribution = {
             "step": int(state.get("supervisor_steps") or 0),
             "agent": "human_reviewer",
             "action": "decide",
             "tool": None,
             "outcome": "ok",
-            "summary": f"decision={decision.get('decision') or decision.get('action') or 'approve'}",
+            "summary": f"decision={decision_name}",
             "args_digest": None,
             "duration_ms": None,
         }

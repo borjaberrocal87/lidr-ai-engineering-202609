@@ -29,7 +29,8 @@ reducer to repair a bad write order would hide the bug instead of fixing it.
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Callable, Optional
+from collections.abc import Callable
+from typing import Annotated, Any
 
 from typing_extensions import TypedDict
 
@@ -47,11 +48,11 @@ class AgentContribution(TypedDict, total=False):
     step: int
     agent: str
     action: str
-    tool: Optional[str]
+    tool: str | None
     outcome: str
     summary: str
-    args_digest: Optional[str]
-    duration_ms: Optional[int]
+    args_digest: str | None
+    duration_ms: int | None
 
 
 class RoutingRecord(TypedDict, total=False):
@@ -127,15 +128,15 @@ class SupervisorState(EstimationState, total=False):
     supervisor_steps: int
 
     # Facts written by coherence_validator; the verdict lives in gate.py.
-    validation: Optional[dict[str, Any]]
-    confidence: Optional[float]
+    validation: dict[str, Any] | None
+    confidence: float | None
     out_of_range: bool
     grounded_components: int
 
     routing_history: Annotated[list[RoutingRecord], merge_routing_history]
     agent_contributions: Annotated[list[AgentContribution], merge_agent_contributions]
 
-    human_decision: Optional[dict[str, Any]]
+    human_decision: dict[str, Any] | None
 
 
 __all__ = [

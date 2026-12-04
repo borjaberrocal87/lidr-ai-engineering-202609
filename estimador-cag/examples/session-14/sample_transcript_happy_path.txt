@@ -1,0 +1,26 @@
+Reunión de descubrimiento — Proyecto "Pasarela de autenticación"
+Cliente: Elena Sáez (Head of Platform, Lumen Logistics)
+Consultor: equipo de estimación
+Fecha: reunión inicial
+
+[00:00:09] Consultor: Gracias por el tiempo, Elena. ¿Qué necesitáis construir?
+
+[00:00:18] Elena: Necesitamos el backend de autenticación de nuestra plataforma. Es una sola
+pieza y queremos hacerla bien, porque todo lo demás depende de ella.
+
+[00:00:41] Consultor: ¿Qué alcance técnico tiene?
+
+[00:00:49] Elena: OAuth 2.0 con authorization code flow y refresh tokens. Sesiones gestionadas
+con JWT. Somos multi-tenant, así que el aislamiento de tokens por cliente es obligatorio, y
+queremos rate limiting por cliente desde el primer día.
+
+[00:01:28] Consultor: ¿Stack?
+
+[00:01:33] Elena: El equipo trabaja con Ruby on Rails sobre PostgreSQL y Redis para cachés y
+colas. Preferimos no salir de ahí.
+
+[00:01:58] Consultor: Entendido: un único componente, el backend OAuth 2.0 con JWT, multi-tenant
+y rate limiting, sobre Rails y Postgres.
+
+[00:02:12] Elena: Exacto. No hay más piezas en esta fase. Con una estimación de esfuerzo esta
+semana arrancamos.

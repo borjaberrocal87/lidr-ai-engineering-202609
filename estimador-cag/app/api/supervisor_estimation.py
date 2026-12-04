@@ -24,7 +24,7 @@ to resume a Session 14 state into the Session 13 topology.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
 import structlog
@@ -86,7 +86,7 @@ def _build_run_state(estimation_id: str, snapshot: Any) -> SupervisorRunState:
         )
 
     if interrupts:
-        state = "paused"
+        state: Literal["running", "paused", "completed"] = "paused"
     elif getattr(snapshot, "next", ()) or ():
         state = "running"
     else:
@@ -143,7 +143,7 @@ async def estimate_with_supervisor(
         snapshot = await graph.aget_state(config)
     except HTTPException:
         raise
-    except Exception as exc:  # noqa: BLE001 — any node/LLM failure → 502.
+    except Exception as exc:
         log.error(
             "supervisor_estimate_failed",
             estimation_id=estimation_id,
@@ -189,7 +189,7 @@ async def resume_supervisor(
         snapshot = await graph.aget_state(config)
     except HTTPException:
         raise
-    except Exception as exc:  # noqa: BLE001 — any node/LLM failure → 502.
+    except Exception as exc:
         log.error(
             "supervisor_resume_failed",
             estimation_id=estimation_id,

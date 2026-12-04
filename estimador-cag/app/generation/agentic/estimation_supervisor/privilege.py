@@ -26,7 +26,7 @@ from __future__ import annotations
 import hashlib
 import json
 from time import perf_counter
-from typing import Any
+from typing import Any, cast
 
 import structlog
 
@@ -198,12 +198,15 @@ async def guarded_dispatch(
 
     try:
         result = await dispatch_tool(
-            tool, raw_args, backend=backend, consensus_fn=consensus_fn
+            tool,
+            raw_args,
+            backend=cast(Any, backend),
+            consensus_fn=cast(Any, consensus_fn),
         )
         outcome = "ok"
         error = None
         summary = str(result.get("summary") or "")
-    except Exception as exc:  # noqa: BLE001 — a tool failure is a soft observation.
+    except Exception as exc:
         result = None
         outcome = "error"
         error = str(exc)

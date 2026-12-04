@@ -51,6 +51,7 @@ from app.generation.agentic.estimation_graph.schemas import (
     EstimateReport,
     RequirementsExtraction,
 )
+from app.generation.agentic.estimation_graph.state import BudgetMatch
 from app.generation.agentic.estimation_supervisor.privilege import (
     guarded_dispatch,
     record_model_action,
@@ -77,9 +78,7 @@ def _traced_agent(name: str, fn: NodeFn) -> NodeFn:
             started = time.perf_counter()
             update = await fn(state)
             duration_ms = round((time.perf_counter() - started) * 1000, 3)
-        update.setdefault("node_runs", []).append(
-            {"name": name, "duration_ms": duration_ms}
-        )
+        update.setdefault("node_runs", []).append({"name": name, "duration_ms": duration_ms})
         return update
 
     return wrapper
@@ -253,7 +252,7 @@ def make_estimate_generator() -> NodeFn:
         components = state.get("components") or []
         matches = state.get("budget_matches") or []
 
-        references_by_component: dict[str, list[dict[str, Any]]] = {}
+        references_by_component: dict[str, list[BudgetMatch]] = {}
         payload: list[dict[str, Any]] = []
         for component in components:
             refs = _references_for(component["name"], matches)
@@ -281,7 +280,7 @@ def make_estimate_generator() -> NodeFn:
             refs = references_by_component.get(name, [])
             reference_ids = sorted(
                 {
-                    match["reference_budget_id"]
+                    str(match["reference_budget_id"])
                     for match in refs
                     if match.get("reference_budget_id")
                 }

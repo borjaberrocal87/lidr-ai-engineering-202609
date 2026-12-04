@@ -80,8 +80,7 @@ def render_run(state: Mapping[str, Any]) -> str:
         hours = component.get("estimated_hours")
         hours_text = "unbudgeted" if component.get("unbudgeted") else f"{hours}h"
         lines.append(
-            f"  - {component.get('name')}: {hours_text} — "
-            f"{component.get('rationale', '')}"
+            f"  - {component.get('name')}: {hours_text} — {component.get('rationale', '')}"
         )
     lines.append(f"  TOTAL: {estimate.get('total_hours', 0)}h")
 

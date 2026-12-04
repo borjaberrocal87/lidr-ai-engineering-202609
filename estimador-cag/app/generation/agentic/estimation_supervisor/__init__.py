@@ -13,10 +13,12 @@ by the composition root (``app/dependencies.py`` / the app lifespan), which keep
 
 from __future__ import annotations
 
+from typing import Any
+
 __all__ = ["build_supervisor_graph", "render_run"]
 
 
-def build_supervisor_graph(*args, **kwargs):  # pragma: no cover - thin re-export
+def build_supervisor_graph(*args: Any, **kwargs: Any) -> Any:  # pragma: no cover
     """Lazy re-export of :func:`estimation_supervisor.build.build_supervisor_graph`."""
 
     from app.generation.agentic.estimation_supervisor.build import (
@@ -26,7 +28,7 @@ def build_supervisor_graph(*args, **kwargs):  # pragma: no cover - thin re-expor
     return _build(*args, **kwargs)
 
 
-def render_run(*args, **kwargs):  # pragma: no cover - thin re-export
+def render_run(*args: Any, **kwargs: Any) -> Any:  # pragma: no cover
     """Lazy re-export of :func:`estimation_supervisor.render.render_run`."""
 
     from app.generation.agentic.estimation_supervisor.render import render_run as _render
