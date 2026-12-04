@@ -98,9 +98,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             try:
                 from app.dependencies import build_supervisor_estimation_graph
 
-                _app.state.supervisor_graph = build_supervisor_estimation_graph(
-                    checkpointer
-                )
+                _app.state.supervisor_graph = build_supervisor_estimation_graph(checkpointer)
                 if _app.state.supervisor_graph is not None:
                     log.info("supervisor_graph_ready")
                 else:

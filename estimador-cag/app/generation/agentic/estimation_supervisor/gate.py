@@ -73,9 +73,7 @@ def needs_human_review(state: SupervisorState, settings: Settings | None = None)
     return bool(review_reasons(state, settings))
 
 
-def _apply_decision(
-    state: SupervisorState, decision: dict[str, Any]
-) -> tuple[dict[str, Any], str]:
+def _apply_decision(state: SupervisorState, decision: dict[str, Any]) -> tuple[dict[str, Any], str]:
     """Fold the human's answer into the estimate. Returns ``(estimate, status)``."""
 
     estimate = dict(state.get("estimate") or {})
