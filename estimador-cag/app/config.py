@@ -205,6 +205,8 @@ class Settings(BaseSettings):
     }
     # Personas didácticas (Dragon Ball) en los prompts de los agentes.
     graph_personas_enabled: bool = False
+    # TTL del feed de actividad en vivo del grafo (segundos).
+    graph_activity_ttl: int = 3_600
 
     # Retrieval: k candidatos, umbral de distancia coseno (menor = más similar)
     # y presupuesto de contexto en tokens.
