@@ -53,16 +53,19 @@ async def run_structure_agent(
     client: Any,
     model: str,
     reasoning_effort: str = "low",
+    persona: str | None = None,
 ) -> AgentStructureRun:
     """Pide al agente la estructura del brief y devuelve también su traza.
 
     ``client`` es un ``AsyncOpenAI`` inyectado por el router; esta capa no
-    resuelve infraestructura.
+    resuelve infraestructura. ``persona`` es un framing opcional (Sesión 13 en
+    directo) que se antepone al system prompt sin sustituir las instrucciones.
     """
+    instructions = f"{persona}\n\n{SYSTEM_PROMPT}" if persona else SYSTEM_PROMPT
     log.info("agent.structure.start", model=model, effort=reasoning_effort)
     parsed = await client.responses.parse(
         model=model,
-        instructions=SYSTEM_PROMPT,
+        instructions=instructions,
         input=[{"role": "user", "content": brief_text}],
         text_format=AgentStructure,
         reasoning={"effort": reasoning_effort, "summary": "auto"},

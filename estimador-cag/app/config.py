@@ -186,6 +186,27 @@ class Settings(BaseSettings):
     # Observabilidad (Logfire). Sin token los spans corren en local y no exportan.
     logfire_service_name: str = "estimador-cag"
     logfire_token: SecretStr | None = None
+    # Sesión 13 (en directo) — flujo multi-agente. El clasificador juzga la
+    # complejidad y reformula el brief con un modelo barato; el análisis de
+    # fiabilidad y la propuesta comercial usan un modelo más capaz.
+    graph_classifier_model: str = "gpt-4o-mini"
+    graph_classifier_max_tokens: int = 2_048
+    graph_analysis_model: str = "gpt-4o"
+    graph_analysis_max_tokens: int = 4_096
+    graph_proposal_model: str = "gpt-4o"
+    graph_proposal_max_tokens: int = 8_192
+    # La propuesta es un paso bonus tras el gate 2; apagarla no toca el flujo.
+    graph_proposal_enabled: bool = True
+    # Mapa complejidad → reasoning_effort del agente de estructura (JSON en .env).
+    graph_structure_effort_by_complexity: dict[str, str] = {
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+    }
+    # Personas didácticas (Dragon Ball) en los prompts de los agentes.
+    graph_personas_enabled: bool = False
+    # TTL del feed de actividad en vivo del grafo (segundos).
+    graph_activity_ttl: int = 3_600
 
     # Retrieval: k candidatos, umbral de distancia coseno (menor = más similar)
     # y presupuesto de contexto en tokens.

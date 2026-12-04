@@ -1,27 +1,29 @@
-<%- include('../partials/head', { title: 'Ejecución del grafo' }) %>
+<%- include('../partials/head', { title: 'Grafo de estimación' }) %>
 <%- include('../partials/header') %>
+<%
+  const gate = run.pending_gate ? run.pending_gate.gate : null;
+  const isLive = live || run.state === 'running';
+  // Mientras llega el primer snapshot, la API puede devolver "completed" con
+  // valores vacíos; en vivo y sin status todavía, mostramos "en curso".
+  const inProgress = live && !run.status && !run.proposal && !run.pending_gate;
+  const shownState = inProgress ? 'running' : run.state;
+  const stateLabel = { paused: 'pausada', running: 'en curso', completed: 'completada' }[shownState] || shownState;
+  const stateClass = shownState === 'completed' ? 'text-green-300' : (shownState === 'paused' ? 'text-yellow-200' : 'text-brand');
+%>
 
 <div class="max-w-5xl mx-auto py-12 px-4">
   <div class="flex items-start justify-between gap-4 mb-6">
     <div>
-      <h1 class="text-3xl font-bold tracking-tighter text-white">Ejecución del grafo</h1>
+      <h1 class="text-3xl font-bold tracking-tighter text-white">Grafo de estimación</h1>
       <p class="text-white/60 text-sm mt-1">
-        estimation <span class="font-mono text-white/80"><%= result.estimation_id %></span> ·
-        <%= (result.node_runs || []).length %> nodos ·
-        status
-        <span class="<%= result.status === 'validated' ? 'text-green-300' : 'text-yellow-200' %> font-bold">
-          <%= result.status || 'sin status' %>
-        </span>
+        estimation <span class="font-mono text-white/80"><%= run.estimation_id %></span> ·
+        estado <span class="<%= stateClass %> font-bold"><%= stateLabel %></span>
+        <% if (gate) { %> · gate <span class="font-mono text-white/80"><%= gate %></span><% } %>
       </p>
     </div>
-    <div class="flex items-center gap-4">
-      <a href="/graph-estimations/new" class="text-brand font-bold hover:text-brand-soft tracking-tight">
-        ← Nueva ejecución
-      </a>
-      <button id="download-run" type="button" class="btn-primary">
-        Descargar ejecución (.txt)
-      </button>
-    </div>
+    <a href="/graph-estimations/new" class="text-brand font-bold hover:text-brand-soft tracking-tight">
+      ← Nueva ejecución
+    </a>
   </div>
 
   <% if (error) { %>
@@ -30,34 +32,50 @@
     </div>
   <% } %>
 
-  <% if (result.status === 'needs_review') { %>
-    <div class="p-4 mb-6 rounded-md border border-yellow-400/40 bg-yellow-400/10 text-yellow-100">
-      La validación marcó la estimación para revisión. Revisa los avisos al final.
-    </div>
+  <% if (isLive) { %>
+    <section class="mb-10">
+      <h2 class="text-xl font-bold tracking-tight text-white mb-4">Los agentes están trabajando</h2>
+      <%- include('_live_flow', { progress, live: true, estimationId: run.estimation_id }) %>
+    </section>
+  <% } else if (gate === 'structure_review') { %>
+    <section class="mb-10">
+      <h2 class="text-xl font-bold tracking-tight text-white mb-4">Gate 1 · Revisa la estructura</h2>
+      <%- include('_gate_structure', { gate: run.pending_gate, estimationId: run.estimation_id }) %>
+    </section>
+  <% } else if (gate === 'final_review') { %>
+    <section class="mb-10">
+      <h2 class="text-xl font-bold tracking-tight text-white mb-4">Gate 2 · Revisión final</h2>
+      <%- include('_gate_final', { gate: run.pending_gate, estimationId: run.estimation_id }) %>
+    </section>
+  <% } else { %>
+    <section class="mb-10">
+      <h2 class="text-xl font-bold tracking-tight text-white mb-4">Estimación</h2>
+      <%- include('_result', { estimate: run.estimate }) %>
+    </section>
+
+    <% if (run.analysis_report) { %>
+      <section class="mb-10">
+        <h2 class="text-xl font-bold tracking-tight text-white mb-4">Informe de fiabilidad</h2>
+        <%- include('_reliability_report', { report: run.analysis_report }) %>
+      </section>
+    <% } %>
+
+    <section>
+      <h2 class="text-xl font-bold tracking-tight text-white mb-4">Propuesta comercial</h2>
+      <% if (run.proposal) { %>
+        <div class="rounded-md border border-white/10 bg-white/5 p-4">
+          <pre class="whitespace-pre-wrap text-white/80 text-sm font-mono"><%= run.proposal %></pre>
+        </div>
+      <% } else { %>
+        <form method="post" action="/graph-estimations/<%= run.estimation_id %>/proposal">
+          <button type="submit" class="btn-primary">Generar propuesta comercial</button>
+          <p class="text-xs text-white/50 mt-2">
+            Se redacta sobre la estimación validada, sin volver a ejecutar el grafo.
+          </p>
+        </form>
+      <% } %>
+    </section>
   <% } %>
-
-  <section class="mb-10">
-    <h2 class="text-xl font-bold tracking-tight text-white mb-4">Timeline del grafo</h2>
-    <%- include('_pipeline', { nodeRuns: result.node_runs }) %>
-  </section>
-
-  <section>
-    <h2 class="text-xl font-bold tracking-tight text-white mb-4">Requisitos, componentes y estimación</h2>
-    <%- include('_estimate', { result }) %>
-  </section>
 </div>
-
-<script>
-  const runText = <%- JSON.stringify(result.run_text) %>;
-  document.getElementById("download-run")?.addEventListener("click", () => {
-    const blob = new Blob([runText], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "graph-run.txt";
-    link.click();
-    URL.revokeObjectURL(url);
-  });
-</script>
 
 <%- include('../partials/footer') %>

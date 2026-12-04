@@ -38,6 +38,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """
     log = structlog.get_logger()
     _app.state.graph = None
+    _app.state.graph_activity = None
 
     try:
         from app.dependencies import get_catalog
@@ -52,26 +53,38 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     except Exception as exc:
         log.error("catalog_load_failed", error=str(exc)[:400])
 
-    # Sesión 13 — compila una vez el grafo de estimación, con el checkpointer
+    # Sesión 13 — compila una vez el grafo multi-agente, con el checkpointer
     # sobre el Postgres del proyecto. Si algo falla (p. ej. Postgres caído) el
     # servicio sigue sirviendo el resto y el endpoint del grafo responde 503.
     async with AsyncExitStack() as stack:
         try:
-            from app.dependencies import get_llm_wrapper, make_budget_search_backend
+            from app.dependencies import (
+                get_async_openai_client,
+                get_graph_activity,
+                get_llm_wrapper,
+                make_budget_search_backend,
+                make_task_hours_estimator,
+            )
             from app.generation.agentic.estimation_graph.build import build_graph
             from app.generation.agentic.estimation_graph.checkpointer import open_checkpointer
+            from app.generation.rag.task_hours import distance_weighted_consensus
 
+            _app.state.graph_activity = get_graph_activity()
             checkpointer = await stack.enter_async_context(open_checkpointer())
-            backend = make_budget_search_backend(
-                top_k=settings.graph_search_top_k,
-                distance_threshold=settings.graph_search_distance_threshold,
+            task_hours_estimator = make_task_hours_estimator()
+            recovery_backend = make_budget_search_backend(
+                top_k=settings.agent_search_top_k,
+                distance_threshold=settings.agent_search_distance_threshold,
             )
-            if backend is None:
+            if task_hours_estimator is None or recovery_backend is None:
                 log.warning("graph.disabled", reason="no_embeddings_configured")
             else:
                 _app.state.graph = build_graph(
                     llm_wrapper=get_llm_wrapper(),
-                    backend=backend,
+                    task_hours_estimator=task_hours_estimator,
+                    recovery_backend=recovery_backend,
+                    consensus_fn=distance_weighted_consensus,
+                    openai_client=get_async_openai_client(),
                     checkpointer=checkpointer,
                 )
                 log.info("graph_ready")

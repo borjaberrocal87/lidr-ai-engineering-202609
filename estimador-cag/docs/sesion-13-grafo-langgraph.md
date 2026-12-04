@@ -274,3 +274,78 @@ uv run python scripts/run_graph_s13.py \
     --estimation-id s13-marcador \
     --out examples/session-13/trace_marcador.txt
 ```
+
+---
+
+## Sesión 13 en directo — orquestación de agentes (gates HITL)
+
+Sobre el grafo de cinco nodos anterior (que se conserva como el **"before"** en
+`build_component_graph`, cableado desde `nodes.py`), la sesión en directo lo
+re-expresa como un pipeline de **agentes especializados** con dos handovers
+explícitos y dos **gates humanos**:
+
+```
+START → classifier_agent ──Command(goto)──▶ structure_agent ──▶ GATE 1
+      ──Send fan-out (1 rama por tarea)──▶ estimate_task_hours ×N ──join──▶
+      recover_and_handover ──Command(goto)──▶ analysis_agent ──▶ GATE 2
+      ──condicional──▶ proposal_agent (bonus) | END
+```
+
+### Piezas
+
+- **Agentes** (`app/generation/agentic/estimation_graph/agents/`): `classifier`
+  (complejidad + brief), `structure` (reutiliza el agente de estructura de S12),
+  `hours` (fan-out determinista con `estimate_one` de S10 + join con el agente de
+  recuperación de S12), `analysis` (informe de fiabilidad) y `proposal` (bonus).
+- **Gates HITL** (`agents/gates.py`): `interrupt()` / `Command(resume=...)`. El
+  gate 1 permite revisar/editar el árbol módulo→tarea; el gate 2 valida la
+  estimación, admite overrides y decide si redactar propuesta. Disciplina clave:
+  el gate interrumpe **antes** de escribir cualquier canal con reducer (al
+  reanudar, el nodo se re-ejecuta desde arriba).
+- **Fan-out con `Send`** y reducer *keyed* `merge_task_hours`, idempotente ante un
+  resume que re-entre en una rama.
+- **Checkpointer con `AsyncConnectionPool`** para sobrevivir pausas humanas
+  largas (reconecta conexiones caídas).
+- **Feed de actividad** (`activity.py`, Redis o dict en proceso) para el panel
+  "ver a los agentes trabajar".
+- **Personas didácticas de Dragon Ball** (`agents/personas.py`, tras
+  `GRAPH_PERSONAS_ENABLED`): Maestro Roshi, Piccolo, Vegeta, Bulma y Shenron.
+
+### API (sobre `estimation_id` = `thread_id`)
+
+| Verbo | Ruta | Qué hace |
+|---|---|---|
+| POST | `/api/v1/graph/estimate/from-transcript` | Arranca y pausa en el gate 1 |
+| POST | `/api/v1/graph/estimate/{id}/resume` | Reanuda con `Command(resume=...)` (409 sin gate) |
+| GET | `/api/v1/graph/estimate/{id}/state` | Snapshot actual |
+| POST | `/api/v1/graph/estimate/stream` | Arranca en segundo plano (`astream`) |
+| POST | `/api/v1/graph/estimate/{id}/resume-stream` | Reanuda en segundo plano |
+| GET | `/api/v1/graph/estimate/{id}/progress` | Estado + feed de actividad |
+| POST | `/api/v1/graph/estimate/{id}/proposal` | Propuesta sobre la estimación validada |
+
+### Cómo probarlo
+
+```bash
+# CLI interactiva (imprime cada gate y lee la decisión por stdin)
+uv run python scripts/run_graph_s13.py --live \
+    --transcript examples/session-12/sample_transcript_complex.txt
+
+# Sin interacción (acepta todos los gates)
+uv run python scripts/run_graph_s13.py --live --auto --memory \
+    --transcript examples/session-12/sample_transcript_simple.txt
+```
+
+En la web, `cliente-web` monta el wizard `/graph-estimations`: el arranque es en
+segundo plano, así que el panel de agentes en vivo aparece **desde el primer
+nodo** → gate 1 (estructura editable) → panel → gate 2 (estimación + informe de
+fiabilidad + overrides + propuesta opcional) → resultado y propuesta. El panel
+hace polling de `/progress` y se detiene mostrando el error si la ejecución falla
+en background.
+
+### Tests
+
+- Backend: `tests/test_graph_build.py` (ciclo completo con `MemorySaver`,
+  pausas en ambos gates, propuesta), `test_graph_state.py` (reducer keyed),
+  `test_graph_agents.py` (helpers, actividad, personas) y `test_graph_endpoint.py`
+  (start/resume/409/state/progress/stream/proposal).
+- Web: `cliente-web/test/graphEstimations.test.js` (wizard y mapeo de gates).

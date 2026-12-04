@@ -16,11 +16,12 @@ async function readDetail(response) {
 }
 
 /**
- * Cliente del grafo de estimación (Sesión 13).
+ * Cliente del grafo de estimación multi-agente (Sesión 13).
  *
- * Una sola superficie: ``estimateFromTranscript`` ejecuta el ``StateGraph`` sobre
- * una transcripción y devuelve la estimación con su ``status`` y el ``run_text``
- * ya renderizado por el servidor.
+ * El flujo se vertebra sobre un ``estimation_id`` (= thread_id del checkpointer):
+ * arranca y pausa en el gate 1, se reanuda con la decisión humana, y expone el
+ * estado/actividad para el panel en vivo. La propuesta comercial se pide aparte
+ * sobre la estimación ya validada.
  */
 export class HttpGraphEstimationClient {
   constructor({ baseUrl, timeoutMs = 300000, estimateApiKey = "" }) {
@@ -29,18 +30,22 @@ export class HttpGraphEstimationClient {
     this.estimateApiKey = estimateApiKey;
   }
 
-  async #post(path, body) {
+  #headers() {
+    return {
+      "Content-Type": "application/json",
+      ...(this.estimateApiKey ? { "X-API-Key": this.estimateApiKey } : {}),
+    };
+  }
+
+  async #request(method, path, body = null) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     let response;
     try {
       response = await fetch(`${this.baseUrl}${path}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(this.estimateApiKey ? { "X-API-Key": this.estimateApiKey } : {}),
-        },
-        body: JSON.stringify(body),
+        method,
+        headers: this.#headers(),
+        body: body === null ? undefined : JSON.stringify(body),
         signal: controller.signal,
       });
     } catch (error) {
@@ -60,9 +65,56 @@ export class HttpGraphEstimationClient {
     return response.json();
   }
 
-  async estimateFromTranscript(transcript, estimationId = null) {
+  /** Arranca el flujo y devuelve el estado pausado en el primer gate. */
+  async startRun(transcript, estimationId = null) {
     const body = { transcript };
     if (estimationId) body.estimation_id = estimationId;
-    return this.#post("/api/v1/graph/estimate/from-transcript", body);
+    return this.#request("POST", "/api/v1/graph/estimate/from-transcript", body);
+  }
+
+  /**
+   * Arranca el flujo en segundo plano (streaming de actividad).
+   *
+   * Devuelve de inmediato ``{estimation_id, state: "running"}``: el panel en vivo
+   * hace polling de ``getProgress`` hasta que la ejecución pausa o termina.
+   */
+  async startStream(transcript, estimationId = null) {
+    const body = { transcript };
+    if (estimationId) body.estimation_id = estimationId;
+    return this.#request("POST", "/api/v1/graph/estimate/stream", body);
+  }
+
+  /** Reanuda con la decisión humana (bloqueante hasta el siguiente gate). */
+  async resumeRun(estimationId, decision) {
+    return this.#request("POST", `/api/v1/graph/estimate/${estimationId}/resume`, {
+      decision,
+    });
+  }
+
+  /** Reanuda en segundo plano (streaming de actividad). */
+  async resumeRunStream(estimationId, decision) {
+    return this.#request("POST", `/api/v1/graph/estimate/${estimationId}/resume-stream`, {
+      decision,
+    });
+  }
+
+  /** Snapshot actual de la ejecución (gate pendiente + artefactos). */
+  async getState(estimationId) {
+    return this.#request("GET", `/api/v1/graph/estimate/${estimationId}/state`);
+  }
+
+  /** Estado + feed de actividad de una ejecución en curso. */
+  async getProgress(estimationId) {
+    return this.#request("GET", `/api/v1/graph/estimate/${estimationId}/progress`);
+  }
+
+  /** Redacta la propuesta comercial sobre la estimación validada. */
+  async requestProposal(estimationId) {
+    return this.#request("POST", `/api/v1/graph/estimate/${estimationId}/proposal`);
+  }
+
+  /** Alias histórico: el wizard antiguo llamaba así al arranque. */
+  async estimateFromTranscript(transcript, estimationId = null) {
+    return this.startRun(transcript, estimationId);
   }
 }
