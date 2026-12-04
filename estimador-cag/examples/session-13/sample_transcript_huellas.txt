@@ -1,0 +1,17 @@
+Reunión con Marta, propietaria de la cadena de clínicas veterinarias Huellas (tres centros en Valencia y uno en Castellón). Bueno, la reunión empezó tarde porque Marta estuvo aparcando el coche veinte minutos, ya me conoces, y luego nos hizo un café mientras contaba lo del perro de su vecino que se comió una bolsa de chocolate, total, que al lío.
+
+Lo que quieren, más o menos, es dejar de gestionar las citas con una libreta y el teléfono. Marta dice literalmente "quiero que la gente reserve por internet y ya está, sin llamarme a mí". O sea, una web pública donde el cliente vea los huecos disponibles de cada clínica, reserve la consulta, reciba un correo de confirmación y pueda cancelar o cambiarla hasta 24 horas antes. Nada muy raro. Ah, y si el cliente no aparece dos veces seguidas, que el sistema lo marque, porque ahora mismo eso lo lleva la recepcionista en la cabeza.
+
+Segundo: las vacunas. Llevan el calendario de vacunación de cada mascota en Excel y se les olvida avisar. Quieren que el sistema genere los recordatorios automáticamente, por email y también por WhatsApp si se puede, no sé si eso se puede, preguntadlo vosotros. Marta insiste mucho en los recordatorios, dice que es de lo que más quejas recibe.
+
+Tercero, y esto para ella es importante: una app móvil para los dueños, donde vean el historial de su mascota, las próximas citas, las vacunas pendientes y las facturas. No hace falta nada del otro mundo, "algo sencillo que entienda mi madre". Que funcione en iPhone y en eso del Android.
+
+Cuarto: el stock. Tienen un ERP antiguo, creo que es un Sage de toda la vida, con el inventario de medicinas y piensos de los cuatro centros, y quieren que las consultas descuenten lo que se receta. Aquí Marta se encoge de hombros y dice "eso habladlo con Sergio de informática, que el ERP es suyo". Así que entendedlo con él.
+
+Quinto, una cosa que pidió David, el veterinario jefe: un panel donde ver las horas que dedica cada veterinario por tipo de consulta, y de ahí sacar no sé qué informes para la junta. Palabras textuales: "quiero ver números, no sensaciones".
+
+Y luego hay una cosa rara que Marta mencionó casi al final: en la clínica de Castellón tienen una báscula conectada por puerto serie que pesa a los perros, y le gustaría que el peso se guardara solo en la ficha sin teclearlo. Yo le dije que lo apuntaba y ya veríamos. Pues eso, apuntado.
+
+De restricciones: los datos de clientes son delicados, eso de la protección de datos, que hay clientes famosos y no puede fugarse nada. Quieren empezar por una sola clínica como piloto en enero y si va bien, rodarlo a las otras tres. El presupuesto "no es ilimitado, eh", y quieren saber cuánto cuesta cada pieza por separado para ir recortando si hace falta. Marta también preguntó si podía haber puntos de fidelidad tipo "la sexta consulta gratis", se quedó con las ganas, valoradlo.
+
+Y creo que ya está. Ah no, una cosa: que el sistema tenga usuarios con roles, que las recepcionistas no vean los informes de la junta ni los precios de coste. Vale, ahora sí.

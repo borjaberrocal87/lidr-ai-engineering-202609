@@ -47,3 +47,30 @@ docker compose exec api python scripts/run_graph_s13.py \
     --out examples/session-13/trace_marcador.txt
 ```
 
+## Multi-agent sample transcript (Sesión 13 en directo)
+
+`sample_transcript_huellas.txt` — a discovery meeting (in Spanish, with plenty of
+digressions) for **Huellas**, a chain of veterinary clinics that wants online
+booking, vaccination reminders, a mobile app, a Sage ERP integration, a vet-hours
+dashboard, role-based access and a serial-port scale in one of the clinics. It is
+built to exercise the live multi-agent flow: the classifier must reformulate a
+messy transcript, the structure agent proposes a wide module→task tree, the
+`Send` fan-out estimates many tasks in parallel, and the serial-port scale is
+deliberately unusual enough to lack a historical analog and trigger the recovery
+agent (Vegeta), leaving a visible weak point in the reliability report.
+
+```bash
+# Interactive: prints each human gate and reads the decision (JSON or Enter).
+docker compose exec api python scripts/run_graph_s13.py --live \
+    --transcript examples/session-13/sample_transcript_huellas.txt \
+    --estimation-id s13-huellas
+
+# Unattended: accept every gate.
+docker compose exec api python scripts/run_graph_s13.py --live --auto \
+    --transcript examples/session-13/sample_transcript_huellas.txt \
+    --estimation-id s13-huellas --out examples/session-13/trace_huellas.txt
+```
+
+You can also paste it into the web wizard at `/graph-estimations/new`.
+
+
