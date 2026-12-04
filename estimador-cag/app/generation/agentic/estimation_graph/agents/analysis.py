@@ -20,9 +20,10 @@ from typing import Any
 import structlog
 
 from app.foundation.llm.wrapper import LLMWrapper
-from app.generation.agentic.estimation_graph.agents._trace import traced_node
+from app.generation.agentic.estimation_graph.agents._trace import NodeFn, traced_node
 from app.generation.agentic.estimation_graph.agents.personas import persona_for
 from app.generation.agentic.estimation_graph.schemas import ReliabilityReport
+from app.generation.agentic.estimation_graph.state import EstimationState
 
 log = structlog.get_logger(__name__)
 
@@ -40,7 +41,7 @@ _ANALYSIS_SYSTEM_PROMPT = (
 )
 
 
-def _grounded_ratio(estimate: dict) -> float:
+def _grounded_ratio(estimate: dict[str, Any]) -> float:
     tasks = [
         task for module in estimate.get("modules") or [] for task in (module.get("tasks") or [])
     ]
@@ -50,7 +51,7 @@ def _grounded_ratio(estimate: dict) -> float:
     return round(grounded / len(tasks), 3)
 
 
-def _estimate_digest(estimate: dict, ratio: float) -> str:
+def _estimate_digest(estimate: dict[str, Any], ratio: float) -> str:
     """Digest compacto y legible por el LLM para la llamada del informe."""
     lines = [
         f"total_engineer_days: {estimate.get('total_engineer_days')}",
@@ -76,11 +77,11 @@ def make_analysis_node(
     temperature: float,
     max_tokens: int,
     personas_enabled: bool = False,
-):
+) -> NodeFn:
     """Factoría del nodo: estimación → informe de fiabilidad (llamada estructurada)."""
 
     @traced_node("analysis_agent")
-    async def analysis_agent(state: dict) -> dict[str, Any]:
+    async def analysis_agent(state: EstimationState) -> dict[str, Any]:
         estimate = state.get("estimate") or {}
         ratio = _grounded_ratio(estimate)
         user_message = _estimate_digest(estimate, ratio)

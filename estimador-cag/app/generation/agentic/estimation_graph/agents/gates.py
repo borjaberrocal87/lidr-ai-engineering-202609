@@ -15,6 +15,7 @@ RE-EJECUTA el nodo entero desde arriba, así que cualquier escritura previa al
 from __future__ import annotations
 
 import time
+from typing import Any
 
 import structlog
 from langgraph.types import interrupt
@@ -24,11 +25,12 @@ from app.generation.agentic.estimation_graph.agents._common import (
     recompute_estimate_totals,
 )
 from app.generation.agentic.estimation_graph.observability import span
+from app.generation.agentic.estimation_graph.state import EstimationState
 
 log = structlog.get_logger(__name__)
 
 
-async def human_gate_structure(state: dict) -> dict:
+async def human_gate_structure(state: EstimationState) -> dict[str, Any]:
     """GATE HUMANO 1 — revisar/editar el desglose módulo→tarea y aprobar.
 
     Forma de la decisión de reanudación::
@@ -67,7 +69,7 @@ async def human_gate_structure(state: dict) -> dict:
         }
 
 
-async def human_gate_analysis(state: dict) -> dict:
+async def human_gate_analysis(state: EstimationState) -> dict[str, Any]:
     """GATE HUMANO 2 — revisión final: validar, completar datos y decidir.
 
     Forma de la decisión de reanudación::

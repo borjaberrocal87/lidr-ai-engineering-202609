@@ -63,7 +63,7 @@ log = structlog.get_logger(__name__)
 # --------------------------------------------------------------------------- #
 # Edges del flujo multi-agente                                                 #
 # --------------------------------------------------------------------------- #
-def fan_out_hours(state: EstimationState):
+def fan_out_hours(state: EstimationState) -> list[Send] | str:
     """Edge condicional tras el gate 1: un ``Send`` por tarea aprobada.
 
     Cada ``Send`` lleva una única tarea como estado de su rama, de modo que

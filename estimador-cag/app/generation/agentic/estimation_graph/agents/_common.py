@@ -19,7 +19,7 @@ HOURS_PER_DAY = 8.0
 LOW_RELIABILITY = 0.35
 
 
-def modules_from_structure(structure: dict | None) -> list[dict[str, Any]]:
+def modules_from_structure(structure: dict[str, Any] | None) -> list[dict[str, Any]]:
     """``AgentStructure`` (dump) → lista con forma de entrada del fan-out.
 
     ``[{"name": ..., "tasks": [{"name": ..., "description": ...}]}]``: la forma
@@ -40,7 +40,7 @@ def modules_from_structure(structure: dict | None) -> list[dict[str, Any]]:
     return modules
 
 
-def flag_reason(task_hours: dict, low_reliability: float = LOW_RELIABILITY) -> str | None:
+def flag_reason(task_hours: dict[str, Any], low_reliability: float = LOW_RELIABILITY) -> str | None:
     """Por qué (si acaso) una fila de horas merece recuperación agéntica.
 
     Espejo de ``agent_estimation._is_flagged`` pero sobre el dict que acumuló el
@@ -56,7 +56,7 @@ def flag_reason(task_hours: dict, low_reliability: float = LOW_RELIABILITY) -> s
     return None
 
 
-def recompute_estimate_totals(modules: list[dict]) -> dict[str, Any]:
+def recompute_estimate_totals(modules: list[dict[str, Any]]) -> dict[str, Any]:
     """Los totales de cabecera derivados de un árbol módulo→tarea.
 
     Una tarea está "groundada" cuando su ``estimated_hours`` NO es ``None`` (así
@@ -90,7 +90,9 @@ def recompute_estimate_totals(modules: list[dict]) -> dict[str, Any]:
     }
 
 
-def build_estimate(approved_modules: list[dict], task_hours: list[dict]) -> dict[str, Any]:
+def build_estimate(
+    approved_modules: list[dict[str, Any]], task_hours: list[dict[str, Any]]
+) -> dict[str, Any]:
     """Ensambla la estimación estructurada desde el árbol aprobado + horas.
 
     Recorre el árbol módulo→tarea que aprobó el humano e injerta las horas

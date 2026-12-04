@@ -24,7 +24,7 @@ the initial ``ainvoke`` only supplies ``transcript`` (+ ``estimation_id``).
 from __future__ import annotations
 
 import operator
-from typing import Annotated, TypedDict
+from typing import Annotated, Any, TypedDict
 
 
 class Component(TypedDict):
@@ -55,7 +55,9 @@ class NodeRun(TypedDict):
     duration_ms: float
 
 
-def merge_task_hours(existing: list[dict] | None, new: list[dict] | None) -> list[dict]:
+def merge_task_hours(
+    existing: list[dict[str, Any]] | None, new: list[dict[str, Any]] | None
+) -> list[dict[str, Any]]:
     """Reducer del acumulador de horas por tarea del fan-out.
 
     Clave: ``(module, task)``, last-write-wins. A diferencia de ``operator.add``
@@ -65,11 +67,11 @@ def merge_task_hours(existing: list[dict] | None, new: list[dict] | None) -> lis
     reproduce la sesión en directo.
     """
 
-    by_key: dict[tuple[str, str], dict] = {
-        (row.get("module"), row.get("task")): row for row in (existing or [])
+    by_key: dict[tuple[str, str], dict[str, Any]] = {
+        (str(row.get("module")), str(row.get("task"))): row for row in (existing or [])
     }
     for row in new or []:
-        by_key[(row.get("module"), row.get("task"))] = row
+        by_key[(str(row.get("module")), str(row.get("task")))] = row
     return list(by_key.values())
 
 
@@ -90,18 +92,18 @@ class EstimationState(TypedDict, total=False):
     budget_matches: Annotated[list[BudgetMatch], operator.add]
 
     # --- structure_agent + gate humano 1 ----------------------------------- #
-    structure: dict | None  # AgentStructure.model_dump() — módulos → tareas, sin horas
-    approved_modules: list[dict] | None  # árbol módulo→tarea aprobado en el gate
-    gate1_decision: dict | None  # payload del humano (auditoría)
+    structure: dict[str, Any] | None  # AgentStructure.model_dump() — módulos → tareas, sin horas
+    approved_modules: list[dict[str, Any]] | None  # árbol módulo→tarea aprobado en el gate
+    gate1_decision: dict[str, Any] | None  # payload del humano (auditoría)
 
     # --- hours_retrieval_agent (fan-out + estimación consolidada) ---------- #
     # Reducer keyed: idempotente ante un resume que re-entra en el fan-out.
-    task_hours: Annotated[list[dict], merge_task_hours]
-    estimate: dict | None
+    task_hours: Annotated[list[dict[str, Any]], merge_task_hours]
+    estimate: dict[str, Any] | None
 
     # --- analysis_agent + gate humano 2 ------------------------------------ #
-    analysis_report: dict | None  # ReliabilityReport.model_dump()
-    gate2_decision: dict | None
+    analysis_report: dict[str, Any] | None  # ReliabilityReport.model_dump()
+    gate2_decision: dict[str, Any] | None
 
     # --- proposal_agent (bonus) -------------------------------------------- #
     proposal: str | None

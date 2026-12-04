@@ -23,7 +23,7 @@ acota la concurrencia de gpt-5 y espeja
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import structlog
 from langgraph.types import Command
@@ -38,13 +38,14 @@ from app.generation.agentic.estimation_graph.agents._common import (
     build_estimate,
     flag_reason,
 )
-from app.generation.agentic.estimation_graph.agents._trace import traced_node
+from app.generation.agentic.estimation_graph.agents._trace import NodeFn, traced_node
 from app.generation.agentic.estimation_graph.agents.personas import persona_for
+from app.generation.agentic.estimation_graph.state import EstimationState
 
 log = structlog.get_logger(__name__)
 
 
-def make_estimate_task_hours_node(task_hours_estimator: Any):
+def make_estimate_task_hours_node(task_hours_estimator: Any) -> NodeFn:
     """Factoría de la rama del fan-out: horas de UNA tarea (sin LLM).
 
     ``state`` aquí es el argumento del ``Send`` (``{"module", "task",
@@ -53,10 +54,11 @@ def make_estimate_task_hours_node(task_hours_estimator: Any):
     """
 
     @traced_node("estimate_task_hours")
-    async def estimate_task_hours(state: dict) -> dict[str, Any]:
-        module = state["module"]
-        task = state["task"]
-        description = state.get("description")
+    async def estimate_task_hours(state: EstimationState) -> dict[str, Any]:
+        payload = cast(dict[str, Any], state)
+        module = payload["module"]
+        task = payload["task"]
+        description = payload.get("description")
         estimate = await task_hours_estimator(module, task, description)
         log.info(
             "estimate_task_hours.branch",
@@ -81,11 +83,11 @@ def make_recover_and_handover_node(
     max_iterations: int,
     low_reliability: float,
     personas_enabled: bool = False,
-):
+) -> NodeFn:
     """Factoría del JOIN: recuperación agéntica, estimación y handover."""
 
     @traced_node("recover_and_handover")
-    async def recover_and_handover(state: dict) -> Command:
+    async def recover_and_handover(state: EstimationState) -> Command[Any]:
         approved = state.get("approved_modules") or []
         task_hours = list(state.get("task_hours") or [])
         by_key = {(row.get("module"), row.get("task")): row for row in task_hours}

@@ -15,9 +15,10 @@ from typing import Any
 import structlog
 
 from app.foundation.llm.wrapper import LLMWrapper
-from app.generation.agentic.estimation_graph.agents._trace import traced_node
+from app.generation.agentic.estimation_graph.agents._trace import NodeFn, traced_node
 from app.generation.agentic.estimation_graph.agents.personas import persona_for
 from app.generation.agentic.estimation_graph.schemas import CommercialProposal
+from app.generation.agentic.estimation_graph.state import EstimationState
 
 log = structlog.get_logger(__name__)
 
@@ -31,7 +32,7 @@ _PROPOSAL_SYSTEM_PROMPT = (
 )
 
 
-def _proposal_input(estimate: dict, analysis_report: dict) -> str:
+def _proposal_input(estimate: dict[str, Any], analysis_report: dict[str, Any]) -> str:
     lines = [
         f"total_engineer_days: {estimate.get('total_engineer_days')}",
         f"confidence: {estimate.get('confidence')}",
@@ -53,8 +54,8 @@ def _proposal_input(estimate: dict, analysis_report: dict) -> str:
 
 async def build_proposal(
     llm_wrapper: LLMWrapper,
-    estimate: dict,
-    analysis_report: dict,
+    estimate: dict[str, Any],
+    analysis_report: dict[str, Any],
     *,
     model: str,
     temperature: float,
@@ -91,11 +92,11 @@ def make_proposal_node(
     temperature: float,
     max_tokens: int,
     personas_enabled: bool = False,
-):
+) -> NodeFn:
     """Factoría del nodo: estimación validada → propuesta comercial (Markdown)."""
 
     @traced_node("proposal_agent")
-    async def proposal_agent(state: dict) -> dict[str, Any]:
+    async def proposal_agent(state: EstimationState) -> dict[str, Any]:
         persona = persona_for("proposal_agent", enabled=personas_enabled)
         proposal = await build_proposal(
             llm_wrapper,

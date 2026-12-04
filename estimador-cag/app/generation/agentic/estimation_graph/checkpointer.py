@@ -30,6 +30,7 @@ from typing import Any
 
 import structlog
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from psycopg import AsyncConnection
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
@@ -77,7 +78,7 @@ async def open_checkpointer(
     always gets a live connection.
     """
     conninfo = saver_conninfo(settings)
-    pool = AsyncConnectionPool(
+    pool: AsyncConnectionPool[AsyncConnection[dict[str, Any]]] = AsyncConnectionPool(
         conninfo=conninfo,
         min_size=_POOL_MIN_SIZE,
         max_size=_POOL_MAX_SIZE,

@@ -21,7 +21,7 @@ from langgraph.types import Command
 from app.generation.agentic.estimation_graph.observability import span
 from app.generation.agentic.estimation_graph.state import EstimationState
 
-NodeResult = dict[str, Any] | Command
+NodeResult = dict[str, Any] | Command[Any]
 NodeFn = Callable[[EstimationState], Awaitable[NodeResult]]
 
 
@@ -40,7 +40,7 @@ def traced_node(name: str) -> Callable[[NodeFn], NodeFn]:
             if isinstance(result, Command):
                 update = dict(result.update or {})
                 update["node_runs"] = [*update.get("node_runs", []), record]
-                return Command(goto=result.goto, update=update)
+                return Command[Any](goto=result.goto, update=update)
 
             result.setdefault("node_runs", []).append(record)
             return result

@@ -19,9 +19,10 @@ import structlog
 from langgraph.types import Command
 
 from app.foundation.llm.wrapper import LLMWrapper
-from app.generation.agentic.estimation_graph.agents._trace import traced_node
+from app.generation.agentic.estimation_graph.agents._trace import NodeFn, traced_node
 from app.generation.agentic.estimation_graph.agents.personas import persona_for
 from app.generation.agentic.estimation_graph.schemas import ComplexityClassification
+from app.generation.agentic.estimation_graph.state import EstimationState
 
 log = structlog.get_logger(__name__)
 
@@ -46,11 +47,11 @@ def make_classifier_node(
     temperature: float,
     max_tokens: int,
     personas_enabled: bool = False,
-) -> Any:
+) -> NodeFn:
     """Factoría del nodo: transcripción → (complejidad, brief) → handover."""
 
     @traced_node("classifier_agent")
-    async def classifier_agent(state: dict) -> Command:
+    async def classifier_agent(state: EstimationState) -> Command[Any]:
         persona = persona_for("classifier_agent", enabled=personas_enabled)
         system_prompt = (
             f"{persona}\n\n{_CLASSIFIER_SYSTEM_PROMPT}" if persona else _CLASSIFIER_SYSTEM_PROMPT

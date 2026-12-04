@@ -15,8 +15,9 @@ import structlog
 
 # Import a nivel de módulo: es el punto de monkeypatch de tests y del runner offline.
 from app.generation.agentic.estimation_agent.structure_agent import run_structure_agent
-from app.generation.agentic.estimation_graph.agents._trace import traced_node
+from app.generation.agentic.estimation_graph.agents._trace import NodeFn, traced_node
 from app.generation.agentic.estimation_graph.agents.personas import persona_for
+from app.generation.agentic.estimation_graph.state import EstimationState
 
 log = structlog.get_logger(__name__)
 
@@ -28,11 +29,11 @@ def make_structure_node(
     effort_by_complexity: dict[str, str],
     default_effort: str,
     personas_enabled: bool = False,
-):
+) -> NodeFn:
     """Factoría del nodo: brief reformulado → estructura módulo→tarea."""
 
     @traced_node("structure_agent")
-    async def structure_agent(state: dict) -> dict[str, Any]:
+    async def structure_agent(state: EstimationState) -> dict[str, Any]:
         if client is None:
             raise RuntimeError("Async OpenAI client is not available (no OpenAI key).")
 

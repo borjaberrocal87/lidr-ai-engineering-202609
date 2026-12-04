@@ -210,7 +210,7 @@ class GraphRunState(BaseModel):
 class GraphProgress(GraphRunState):
     """Progreso de una ejecución que corre en segundo plano: estado + feed."""
 
-    state: Literal["running", "paused", "completed"]  # type: ignore[assignment]
+    state: Literal["running", "paused", "completed"]
     activity: list[ActivityEntry] = Field(default_factory=list)
 
 
