@@ -1,0 +1,35 @@
+<%
+  const contributions = run.agent_contributions || [];
+%>
+<% if (!contributions.length) { %>
+  <p class="text-white/60 text-sm">Sin acciones de agente registradas.</p>
+<% } else { %>
+  <div class="overflow-x-auto rounded-md border border-white/10 bg-white/5">
+    <table class="w-full text-sm text-left">
+      <thead class="text-white/50 text-xs font-bold tracking-tight">
+        <tr>
+          <th class="px-4 py-2">Paso</th>
+          <th class="px-4 py-2">Agente</th>
+          <th class="px-4 py-2">Acción</th>
+          <th class="px-4 py-2">Tool</th>
+          <th class="px-4 py-2">Resultado</th>
+          <th class="px-4 py-2">ms</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-white/10">
+        <% contributions.forEach((row) => { %>
+          <tr>
+            <td class="px-4 py-2 font-mono text-white/60"><%= row.step %></td>
+            <td class="px-4 py-2 text-white/80"><%= row.agent %></td>
+            <td class="px-4 py-2 text-white/70"><%= row.action %></td>
+            <td class="px-4 py-2 font-mono text-white/60"><%= row.tool || '—' %></td>
+            <td class="px-4 py-2 <%= row.outcome === 'ok' ? 'text-green-300' : (row.outcome === 'denied' ? 'text-red-300' : 'text-yellow-200') %>">
+              <%= row.outcome %>
+            </td>
+            <td class="px-4 py-2 font-mono text-white/60"><%= row.duration_ms ?? '—' %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+<% } %>

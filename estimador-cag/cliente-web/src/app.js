@@ -13,6 +13,7 @@ import { estimationsRouter } from "./routes/estimations.js";
 import { graphEstimationsRouter } from "./routes/graphEstimations.js";
 import { ingestionRouter } from "./routes/ingestion.js";
 import { ragEstimationsRouter } from "./routes/ragEstimations.js";
+import { supervisorEstimationsRouter } from "./routes/supervisorEstimations.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -27,6 +28,7 @@ export function createApp({
   ragClient,
   agentClient,
   graphClient,
+  supervisorClient,
   agentProfiles,
   corpusIndex,
   corpusRuns,
@@ -75,6 +77,9 @@ export function createApp({
   }
   if (graphClient) {
     app.use(graphEstimationsRouter({ graphClient }));
+  }
+  if (supervisorClient) {
+    app.use(supervisorEstimationsRouter({ supervisorClient }));
   }
   if (agentProfiles) {
     app.use(agentProfilesRouter({ agentProfiles }));

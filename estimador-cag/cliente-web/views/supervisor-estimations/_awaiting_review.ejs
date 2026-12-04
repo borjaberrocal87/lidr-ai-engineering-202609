@@ -1,0 +1,46 @@
+<%
+  const review = run.pending_review || {};
+  const reasons = review.reasons || [];
+%>
+<div class="rounded-md border border-yellow-400/30 bg-yellow-400/10 p-4 mb-6">
+  <p class="text-yellow-100 font-bold tracking-tight mb-2">
+    La estimación no es fiable todavía: revisa antes de continuar.
+  </p>
+  <ul class="list-disc list-inside text-yellow-100/80 text-sm space-y-1">
+    <% reasons.forEach((reason) => { %>
+      <li><%= reason %></li>
+    <% }); %>
+    <% if (!reasons.length) { %>
+      <li>Confianza por debajo del umbral configurado.</li>
+    <% } %>
+  </ul>
+</div>
+
+<section class="mb-8">
+  <h3 class="text-lg font-bold tracking-tight text-white mb-3">Estimación propuesta</h3>
+  <%- include('_estimate', { result: run }) %>
+</section>
+
+<form method="post" action="/supervisor-estimations/<%= run.estimation_id %>/resume" class="space-y-4">
+  <details class="rounded-md border border-white/10 bg-white/5 p-4">
+    <summary class="cursor-pointer text-white/60 text-sm font-bold tracking-tight">
+      Ajustar campos de la estimación (JSON, solo para «Ajustar»)
+    </summary>
+    <p class="text-white/40 text-xs mt-2">
+      Se fusiona sobre la estimación; el total se re-deriva de los componentes.
+    </p>
+    <textarea name="overrides_json" rows="8" class="field mt-3 font-mono text-xs" placeholder='{"components": [ ... ]}'></textarea>
+  </details>
+
+  <div class="flex flex-wrap items-center gap-4">
+    <button type="submit" name="decision" value="approve" class="btn-primary">
+      Aprobar estimación
+    </button>
+    <button type="submit" name="decision" value="adjust" class="text-brand font-bold tracking-tight hover:text-brand-soft">
+      Ajustar y aprobar
+    </button>
+    <button type="submit" name="decision" value="reject" class="text-white/60 font-bold tracking-tight hover:text-white">
+      Rechazar
+    </button>
+  </div>
+</form>

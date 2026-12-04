@@ -14,6 +14,7 @@ import { HttpIngestionClient } from "./ingestionClient.js";
 import { runMigrations } from "./migrate.js";
 import { HttpRagEstimationClient } from "./ragEstimationClient.js";
 import { InMemoryRagEstimationRepo, PgRagEstimationRepo } from "./ragEstimationRepo.js";
+import { HttpSupervisorEstimationClient } from "./supervisorEstimationClient.js";
 
 const config = loadConfig();
 
@@ -90,6 +91,12 @@ const graphClient = new HttpGraphEstimationClient({
   estimateApiKey: config.ragEstimateApiKey,
 });
 
+const supervisorClient = new HttpSupervisorEstimationClient({
+  baseUrl: config.estimatorApiBaseUrl,
+  timeoutMs: config.graphTimeoutMs,
+  estimateApiKey: config.ragEstimateApiKey,
+});
+
 const app = createApp({
   repo,
   estimator,
@@ -101,6 +108,7 @@ const app = createApp({
   ragClient,
   agentClient,
   graphClient,
+  supervisorClient,
   agentProfiles,
   corpusIndex,
   corpusRuns,
