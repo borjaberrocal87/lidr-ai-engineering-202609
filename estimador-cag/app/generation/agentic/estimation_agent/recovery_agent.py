@@ -107,12 +107,15 @@ async def run_task_hours_recovery_agent(
     consensus_fn: ConsensusFn,
     reasoning_effort: str = "medium",
     max_iterations: int = 10,
+    persona: str | None = None,
 ) -> AgentTaskHoursRun:
     """Re-busca las tareas marcadas y devuelve las horas recuperadas + la traza.
 
     ``client``, ``backend`` y ``consensus_fn`` se inyectan: esta capa no resuelve
-    infraestructura ni importa ``generation.rag``.
+    infraestructura ni importa ``generation.rag``. ``persona`` es un framing
+    opcional (Sesión 13 en directo) que se antepone al system prompt.
     """
+    instructions = f"{persona}\n\n{SYSTEM_PROMPT}" if persona else SYSTEM_PROMPT
     iteration_budget = max(1, max_iterations)
     trace = AgentTrace(model=model)
     step_number = 0
@@ -139,7 +142,7 @@ async def run_task_hours_recovery_agent(
     )
     response = await client.responses.create(
         model=model,
-        instructions=SYSTEM_PROMPT,
+        instructions=instructions,
         input=[{"role": "user", "content": _user_message(tasks)}],
         tools=RECOVERY_TOOL_SCHEMAS,
         reasoning={"effort": reasoning_effort, "summary": "auto"},
