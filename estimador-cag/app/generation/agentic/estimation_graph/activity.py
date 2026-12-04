@@ -75,6 +75,25 @@ def describe_node(node_name: str, update: Any) -> list[dict[str, str]]:
     Devuelve ``[{"node", "label", "message"}]``; la clave ``node`` casa con la
     identidad visual de cada persona (Dragon Ball) del panel.
     """
+    # Al pausarse, ``astream`` rinde ``{"__interrupt__": (Interrupt(...),)}`` en
+    # lugar de un nodo normal: lo atribuimos al gate que corresponda.
+    if node_name == "__interrupt__":
+        items = update if isinstance(update, (list, tuple)) else [update]
+        gate_key = "gate_analysis"
+        for item in items:
+            value = getattr(item, "value", None)
+            if not isinstance(value, dict) and isinstance(item, dict):
+                value = item
+            if (value or {}).get("gate") == "structure_review":
+                gate_key = "gate_structure"
+        return [
+            {
+                "node": gate_key,
+                "label": _NODE_LABELS[gate_key],
+                "message": "Revisión humana pendiente.",
+            }
+        ]
+
     key = _NODE_KEYS.get(node_name, node_name)
     label = _NODE_LABELS.get(key, node_name)
     messages: list[str] = []

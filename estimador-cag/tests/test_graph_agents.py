@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from app.generation.agentic.estimation_graph.activity import (
     GraphActivityLog,
     describe_node,
@@ -111,6 +113,19 @@ def test_describe_node_turns_updates_into_didactic_lines() -> None:
         {"analysis_report": {"overall_confidence": "medium", "weak_points": ["a"]}},
     )
     assert "medium" in analysis[0]["message"]
+
+    gate = describe_node(
+        "__interrupt__",
+        (SimpleNamespace(value={"gate": "structure_review"}),),
+    )
+    assert gate[0]["node"] == "gate_structure"
+    assert gate[0]["message"] == "Revisión humana pendiente."
+
+    final_gate = describe_node(
+        "__interrupt__",
+        (SimpleNamespace(value={"gate": "final_review"}),),
+    )
+    assert final_gate[0]["node"] == "gate_analysis"
 
     generic = describe_node("unknown_node", {"foo": "bar"})
     assert generic[0]["message"] == "Paso completado."
