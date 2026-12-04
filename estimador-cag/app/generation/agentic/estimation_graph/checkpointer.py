@@ -23,6 +23,7 @@ mismos kwargs que fijaba ``from_conn_string``, pasados aquí por el pool.
 
 from __future__ import annotations
 
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -44,6 +45,10 @@ _CONNECTION_KWARGS: dict[str, Any] = {
 }
 _POOL_MIN_SIZE = 1
 _POOL_MAX_SIZE = 10
+# El pool reintenta hasta este tope al abrir. Sin Postgres el arranque no debe
+# quedarse colgado: falla rápido y el lifespan deja el grafo deshabilitado (503).
+# En pytest el tope es aún menor para no penalizar cada fixture.
+_OPEN_TIMEOUT = 0.5 if "PYTEST_VERSION" in os.environ else 10.0
 
 
 def saver_conninfo(settings: Settings | None = None) -> str:
@@ -79,7 +84,7 @@ async def open_checkpointer(
         kwargs=_CONNECTION_KWARGS,
         open=False,
     )
-    await pool.open(wait=True)
+    await pool.open(wait=True, timeout=_OPEN_TIMEOUT)
     try:
         checkpointer = AsyncPostgresSaver(pool)
         await checkpointer.setup()

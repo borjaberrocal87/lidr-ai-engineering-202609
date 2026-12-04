@@ -118,9 +118,7 @@ def build_graph(
     gates humanos.
     """
     settings = get_settings()
-    personas = (
-        settings.graph_personas_enabled if personas_enabled is None else personas_enabled
-    )
+    personas = settings.graph_personas_enabled if personas_enabled is None else personas_enabled
 
     classifier = make_classifier_node(
         llm_wrapper,

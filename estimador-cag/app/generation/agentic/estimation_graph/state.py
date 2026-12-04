@@ -24,7 +24,7 @@ the initial ``ainvoke`` only supplies ``transcript`` (+ ``estimation_id``).
 from __future__ import annotations
 
 import operator
-from typing import Annotated, Any, Optional, TypedDict
+from typing import Annotated, TypedDict
 
 
 class Component(TypedDict):
@@ -80,8 +80,8 @@ class EstimationState(TypedDict, total=False):
     estimation_id: str
 
     # --- classifier_agent -------------------------------------------------- #
-    complexity: Optional[str]  # "low" | "medium" | "high"
-    reformulated_transcript: Optional[str]  # brief limpio que lee el resto del flujo
+    complexity: str | None  # "low" | "medium" | "high"
+    reformulated_transcript: str | None  # brief limpio que lee el resto del flujo
 
     # --- pipeline de componentes previo (se conserva para nodes.py "before") #
     requirements: list[str]
@@ -90,21 +90,21 @@ class EstimationState(TypedDict, total=False):
     budget_matches: Annotated[list[BudgetMatch], operator.add]
 
     # --- structure_agent + gate humano 1 ----------------------------------- #
-    structure: Optional[dict]  # AgentStructure.model_dump() — módulos → tareas, sin horas
-    approved_modules: Optional[list[dict]]  # árbol módulo→tarea aprobado en el gate
-    gate1_decision: Optional[dict]  # payload del humano (auditoría)
+    structure: dict | None  # AgentStructure.model_dump() — módulos → tareas, sin horas
+    approved_modules: list[dict] | None  # árbol módulo→tarea aprobado en el gate
+    gate1_decision: dict | None  # payload del humano (auditoría)
 
     # --- hours_retrieval_agent (fan-out + estimación consolidada) ---------- #
     # Reducer keyed: idempotente ante un resume que re-entra en el fan-out.
     task_hours: Annotated[list[dict], merge_task_hours]
-    estimate: Optional[dict]
+    estimate: dict | None
 
     # --- analysis_agent + gate humano 2 ------------------------------------ #
-    analysis_report: Optional[dict]  # ReliabilityReport.model_dump()
-    gate2_decision: Optional[dict]
+    analysis_report: dict | None  # ReliabilityReport.model_dump()
+    gate2_decision: dict | None
 
     # --- proposal_agent (bonus) -------------------------------------------- #
-    proposal: Optional[str]
+    proposal: str | None
 
     status: str | None  # "validated" | "needs_review"
     node_runs: Annotated[list[NodeRun], operator.add]

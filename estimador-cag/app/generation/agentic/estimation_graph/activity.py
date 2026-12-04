@@ -178,9 +178,7 @@ class GraphActivityLog:
         with self._lock:
             bucket = self._mem.setdefault(estimation_id, [])
             for entry in entries:
-                bucket.append(
-                    {"seq": len(bucket) + 1, "ts": timestamp, **entry}
-                )
+                bucket.append({"seq": len(bucket) + 1, "ts": timestamp, **entry})
             if len(bucket) > _MAX_ENTRIES:
                 del bucket[: len(bucket) - _MAX_ENTRIES]
 

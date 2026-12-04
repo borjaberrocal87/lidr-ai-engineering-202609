@@ -40,9 +40,7 @@ def modules_from_structure(structure: dict | None) -> list[dict[str, Any]]:
     return modules
 
 
-def flag_reason(
-    task_hours: dict, low_reliability: float = LOW_RELIABILITY
-) -> str | None:
+def flag_reason(task_hours: dict, low_reliability: float = LOW_RELIABILITY) -> str | None:
     """Por qué (si acaso) una fila de horas merece recuperación agéntica.
 
     Espejo de ``agent_estimation._is_flagged`` pero sobre el dict que acumuló el

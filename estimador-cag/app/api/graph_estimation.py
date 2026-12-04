@@ -272,9 +272,7 @@ async def estimate_graph_stream(
     activity = _activity(request)
     activity.reset(estimation_id)
     graph_input = {"transcript": payload.transcript, "estimation_id": estimation_id}
-    background_tasks.add_task(
-        _stream_graph, graph, activity, graph_input, config, estimation_id
-    )
+    background_tasks.add_task(_stream_graph, graph, activity, graph_input, config, estimation_id)
     log.info("graph.stream_started", estimation_id=estimation_id)
     return GraphRunState(estimation_id=estimation_id, state="running")
 
@@ -388,6 +386,4 @@ async def graph_proposal(request: Request, estimation_id: str) -> GraphProposalR
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="No se pudo redactar la propuesta.",
         ) from exc
-    return GraphProposalResponse(
-        estimation_id=estimation_id, **proposal.model_dump()
-    )
+    return GraphProposalResponse(estimation_id=estimation_id, **proposal.model_dump())
