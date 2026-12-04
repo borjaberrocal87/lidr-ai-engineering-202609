@@ -1,0 +1,30 @@
+<%
+  const report = report || {};
+  const confidence = report.overall_confidence || '-';
+  const confidenceClass = confidence === 'high' ? 'text-green-300' : (confidence === 'low' ? 'text-yellow-200' : 'text-brand');
+%>
+<div class="rounded-md border border-white/10 bg-white/5 p-4">
+  <div class="grid gap-4 md:grid-cols-2 mb-3">
+    <div>
+      <p class="text-white/50 text-xs font-bold tracking-tight mb-1">Confianza global</p>
+      <p class="<%= confidenceClass %> font-bold text-lg"><%= confidence %></p>
+    </div>
+    <div>
+      <p class="text-white/50 text-xs font-bold tracking-tight mb-1">Tareas groundadas</p>
+      <p class="text-white font-bold text-lg">
+        <%= Math.round((report.grounded_task_ratio || 0) * 100) %>%
+      </p>
+    </div>
+  </div>
+
+  <% if (report.summary) { %>
+    <p class="text-white/70 text-sm"><%= report.summary %></p>
+  <% } %>
+
+  <% if (report.weak_points && report.weak_points.length) { %>
+    <p class="text-white/50 text-xs font-bold tracking-tight mt-4 mb-1">Puntos débiles</p>
+    <ul class="list-disc list-inside text-yellow-100/80 text-sm space-y-1">
+      <% report.weak_points.forEach((point) => { %><li><%= point %></li><% }); %>
+    </ul>
+  <% } %>
+</div>

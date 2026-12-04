@@ -6,8 +6,9 @@
     <div>
       <h1 class="text-3xl font-bold tracking-tighter text-white">Grafo de estimación</h1>
       <p class="text-white/60 text-sm mt-1">
-        El flujo se ejecuta como un grafo LangGraph: extrae requisitos, clasifica
-        componentes, busca presupuestos, consolida y valida. Verás la timeline de nodos.
+        El flujo se ejecuta como un grafo multi-agente: clasifica la complejidad,
+        propone la estructura, pausa para que la revises, estima las horas por tarea
+        y vuelve a pausar en una revisión final. Verás a los agentes trabajar.
       </p>
     </div>
   </div>
@@ -36,7 +37,8 @@
     <div class="pt-2">
       <button type="submit" class="btn-primary">Ejecutar grafo</button>
       <p class="text-xs text-white/50 mt-2">
-        Dos llamadas al modelo más la recuperación; puede tardar uno o dos minutos.
+        Varias llamadas al modelo más la recuperación. El flujo se detiene en dos
+        gates para que revises la estructura y valides la estimación.
       </p>
     </div>
   </form>

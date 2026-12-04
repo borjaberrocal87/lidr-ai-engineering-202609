@@ -1,0 +1,42 @@
+<%
+  const estimate = (gate.payload && gate.payload.estimate) || {};
+  const analysisReport = (gate.payload && gate.payload.analysis_report) || null;
+  const modules = estimate.modules || [];
+%>
+<section class="mb-8">
+  <h3 class="text-lg font-bold tracking-tight text-white mb-3">Estimación propuesta</h3>
+  <%- include('_result', { estimate }) %>
+</section>
+
+<% if (analysisReport) { %>
+  <section class="mb-8">
+    <h3 class="text-lg font-bold tracking-tight text-white mb-3">Informe de fiabilidad</h3>
+    <%- include('_reliability_report', { report: analysisReport }) %>
+  </section>
+<% } %>
+
+<form method="post" action="/graph-estimations/<%= estimationId %>/resume" class="space-y-4">
+  <input type="hidden" name="gate" value="final_review" />
+
+  <details class="rounded-md border border-white/10 bg-white/5 p-4">
+    <summary class="cursor-pointer text-white/60 text-sm font-bold tracking-tight">
+      Completar / editar campos (JSON)
+    </summary>
+    <p class="text-white/40 text-xs mt-2">
+      Fusiona los campos sobre la estimación (p. ej. horas de una tarea sin análogo).
+    </p>
+    <textarea name="overrides_json" rows="8" class="field mt-3 font-mono text-xs" placeholder='{"modules": [ ... ]}'></textarea>
+  </details>
+
+  <label class="flex items-center gap-2 text-white/70 text-sm">
+    <input type="checkbox" name="want_proposal" value="1" class="accent-brand" />
+    Generar propuesta comercial al validar
+  </label>
+
+  <div class="flex items-center gap-4">
+    <button type="submit" name="validated" value="1" class="btn-primary">Validar estimación</button>
+    <button type="submit" name="validated" value="0" class="text-white/60 font-bold tracking-tight hover:text-white">
+      Marcar para revisión
+    </button>
+  </div>
+</form>

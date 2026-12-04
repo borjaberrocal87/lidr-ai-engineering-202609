@@ -1,0 +1,50 @@
+<%
+  const modules = (estimate && estimate.modules) || [];
+%>
+<div class="rounded-md border border-white/10 bg-white/5 p-4">
+  <% if (modules.length === 0) { %>
+    <p class="text-white/60 text-sm">No hay estimación estructurada para esta ejecución.</p>
+  <% } else { %>
+    <div class="space-y-4">
+      <% modules.forEach((module) => { %>
+        <div>
+          <p class="font-bold tracking-tight text-white"><%= module.name %></p>
+          <ul class="divide-y divide-white/10 mt-2">
+            <% (module.tasks || []).forEach((task) => { %>
+              <li class="py-2 flex items-baseline justify-between gap-3">
+                <span class="text-white/80 text-sm">
+                  <%= task.name %>
+                  <% if (task.description) { %><span class="text-white/40">— <%= task.description %></span><% } %>
+                </span>
+                <span class="<%= task.estimated_hours === null || task.estimated_hours === undefined ? 'text-yellow-200' : 'text-brand' %> font-bold text-sm whitespace-nowrap">
+                  <%= task.estimated_hours === null || task.estimated_hours === undefined ? 'sin análogo' : `${task.estimated_hours} h` %>
+                </span>
+              </li>
+            <% }); %>
+          </ul>
+        </div>
+      <% }); %>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-3 border-t border-white/10 mt-4 pt-4">
+      <div>
+        <p class="text-white/50 text-xs font-bold tracking-tight">Total horas</p>
+        <p class="text-xl font-bold text-brand"><%= estimate.total_engineer_hours %> h</p>
+      </div>
+      <div>
+        <p class="text-white/50 text-xs font-bold tracking-tight">Días de ingeniero</p>
+        <p class="text-xl font-bold text-white"><%= estimate.total_engineer_days %></p>
+      </div>
+      <div>
+        <p class="text-white/50 text-xs font-bold tracking-tight">Confianza</p>
+        <p class="text-xl font-bold text-white"><%= estimate.confidence || '-' %></p>
+      </div>
+    </div>
+  <% } %>
+
+  <% if (estimate && estimate.errors && estimate.errors.length) { %>
+    <ul class="list-disc list-inside text-yellow-100/80 text-sm mt-4 space-y-1">
+      <% estimate.errors.forEach((issue) => { %><li><%= issue %></li><% }); %>
+    </ul>
+  <% } %>
+</div>

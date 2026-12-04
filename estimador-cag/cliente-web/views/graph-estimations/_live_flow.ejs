@@ -1,0 +1,84 @@
+<%
+  const initialActivity = (progress && progress.activity) || [];
+%>
+<div class="rounded-md border border-white/10 bg-white/5 p-4">
+  <div class="flex items-center justify-between mb-4">
+    <p class="text-white/50 text-xs font-bold tracking-tight">AGENTES</p>
+    <span id="live-state" class="text-xs font-mono text-brand"><%= (progress && progress.state) || 'running' %></span>
+  </div>
+  <div id="live-agents" class="space-y-3"></div>
+</div>
+
+<script>
+  const PERSONAS = [
+    { key: "classifier", name: "Maestro Roshi", role: "Clasificador" },
+    { key: "structure", name: "Piccolo", role: "Estructura" },
+    { key: "gate_structure", name: "Gate 1", role: "Revisión humana" },
+    { key: "hours", name: "Fan-out de horas", role: "Consenso determinista" },
+    { key: "recover", name: "Vegeta", role: "Recuperación" },
+    { key: "analysis", name: "Bulma", role: "Análisis" },
+    { key: "gate_analysis", name: "Gate 2", role: "Revisión humana" },
+    { key: "proposal", name: "Shenron", role: "Propuesta" },
+  ];
+  const initialActivity = <%- JSON.stringify(initialActivity) %>;
+  const isLive = <%- JSON.stringify(Boolean(live)) %>;
+  const estimationId = <%- JSON.stringify(estimationId || "") %>;
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+  }
+
+  function render(activity, state) {
+    const byNode = {};
+    (activity || []).forEach((entry) => {
+      (byNode[entry.node] = byNode[entry.node] || []).push(entry);
+    });
+    const container = document.getElementById("live-agents");
+    if (!container) return;
+    container.innerHTML = PERSONAS.map((persona) => {
+      const entries = byNode[persona.key] || [];
+      const active = entries.length > 0;
+      const messages = entries.slice(-2).map((entry) => `<li>${escapeHtml(entry.message)}</li>`).join("");
+      return `
+        <div class="rounded-md border ${active ? "border-brand/40" : "border-white/10"} bg-white/5 p-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="h-2 w-2 rounded-full ${active ? "bg-brand" : "bg-white/20"}"></span>
+              <span class="font-bold tracking-tight text-white text-sm">${escapeHtml(persona.name)}</span>
+              <span class="text-xs text-white/40">${escapeHtml(persona.role)}</span>
+            </div>
+            <span class="text-xs font-mono text-white/40">${entries.length} pasos</span>
+          </div>
+          ${messages ? `<ul class="list-disc list-inside text-white/70 text-xs mt-2 space-y-1">${messages}</ul>` : ""}
+        </div>`;
+    }).join("");
+    const stateEl = document.getElementById("live-state");
+    if (stateEl && state) stateEl.textContent = state;
+  }
+
+  render(initialActivity, null);
+
+  if (isLive && estimationId) {
+    let timer = null;
+    async function pollGraph() {
+      try {
+        const response = await fetch(`/graph-estimations/${estimationId}/progress`);
+        if (!response.ok) return;
+        const data = await response.json();
+        render(data.activity || [], data.state);
+        if (data.state !== "running") {
+          clearInterval(timer);
+          window.location.href = `/graph-estimations/${estimationId}`;
+        }
+      } catch (_error) {
+        /* reintenta en el siguiente tick */
+      }
+    }
+    timer = setInterval(pollGraph, 2000);
+    pollGraph();
+  }
+</script>

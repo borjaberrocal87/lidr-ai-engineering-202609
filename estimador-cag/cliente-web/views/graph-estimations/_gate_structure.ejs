@@ -1,0 +1,49 @@
+<%
+  const structure = (gate.payload && gate.payload.structure) || {};
+  const modules = structure.modules || [];
+  const complexity = (gate.payload && gate.payload.complexity) || 'medium';
+%>
+<div class="rounded-md border border-white/10 bg-white/5 p-4 mb-6">
+  <p class="text-white/60 text-sm">
+    El clasificador estimó complejidad
+    <span class="text-brand font-bold"><%= complexity %></span>.
+    Revisa el desglose módulo → tarea; puedes aprobarlo tal cual o editarlo (JSON).
+  </p>
+</div>
+
+<% if (modules.length === 0) { %>
+  <p class="text-white/60 text-sm mb-6">La estructura propuesta está vacía.</p>
+<% } else { %>
+  <div class="space-y-3 mb-6">
+    <% modules.forEach((module) => { %>
+      <div class="rounded-md border border-white/10 bg-white/5 p-4">
+        <p class="font-bold tracking-tight text-white"><%= module.name %></p>
+        <ul class="list-disc list-inside text-white/70 text-sm mt-2 space-y-1">
+          <% (module.tasks || []).forEach((task) => { %>
+            <li>
+              <%= task.name %>
+              <% if (task.description) { %><span class="text-white/40">— <%= task.description %></span><% } %>
+            </li>
+          <% }); %>
+        </ul>
+      </div>
+    <% }); %>
+  </div>
+<% } %>
+
+<form method="post" action="/graph-estimations/<%= estimationId %>/resume" class="space-y-4">
+  <input type="hidden" name="gate" value="structure_review" />
+  <details class="rounded-md border border-white/10 bg-white/5 p-4">
+    <summary class="cursor-pointer text-white/60 text-sm font-bold tracking-tight">
+      Editar estructura (JSON)
+    </summary>
+    <textarea name="modules_json" rows="14" class="field mt-3 font-mono text-xs"><%= JSON.stringify(modules, null, 2) %></textarea>
+  </details>
+
+  <div class="flex items-center gap-4">
+    <button type="submit" name="approved" value="1" class="btn-primary">Aprobar estructura</button>
+    <button type="submit" name="approved" value="0" class="text-white/60 font-bold tracking-tight hover:text-white">
+      Rechazar
+    </button>
+  </div>
+</form>
