@@ -81,6 +81,7 @@ function completed(extra = {}) {
 
 function fakeClient(overrides = {}) {
   return {
+    startStream: async () => ({ estimation_id: "est-1", state: "running" }),
     startRun: async () => pausedStructure(),
     resumeRunStream: async () => ({ estimation_id: "est-1", state: "running" }),
     getState: async () => pausedStructure(),
@@ -123,12 +124,12 @@ test("POST /graph-estimations rejects a short transcript", async () => {
   assert.match(response.text, /al menos 100 caracteres/);
 });
 
-test("POST /graph-estimations starts the run and redirects to the wizard", async () => {
+test("POST /graph-estimations starts the run streaming and opens the live panel", async () => {
   let received = "";
   const client = fakeClient({
-    startRun: async (transcript) => {
+    startStream: async (transcript) => {
       received = transcript;
-      return pausedStructure();
+      return { estimation_id: "est-1", state: "running" };
     },
   });
   const response = await request(makeApp(client))
@@ -136,8 +137,18 @@ test("POST /graph-estimations starts the run and redirects to the wizard", async
     .type("form")
     .send({ transcript: TRANSCRIPT });
   assert.equal(response.status, 302);
-  assert.equal(response.headers.location, "/graph-estimations/est-1");
+  assert.equal(response.headers.location, "/graph-estimations/est-1?live=1");
   assert.equal(received, TRANSCRIPT);
+});
+
+test("GET show?live=1 renders the Dragon Ball agents panel", async () => {
+  const response = await request(makeApp(fakeClient())).get(
+    "/graph-estimations/est-1?live=1",
+  );
+  assert.equal(response.status, 200);
+  assert.match(response.text, /Los agentes están trabajando/);
+  assert.match(response.text, /Maestro Roshi/);
+  assert.match(response.text, /Shenron/);
 });
 
 test("GET show renders the structure gate for a paused run", async () => {
@@ -232,7 +243,7 @@ test("POST proposal requests the commercial proposal", async () => {
 
 test("a client error is shown on the form with its message", async () => {
   const client = fakeClient({
-    startRun: async () => {
+    startStream: async () => {
       throw new GraphEstimationError("El grafo no está disponible.", { status: 503 });
     },
   });

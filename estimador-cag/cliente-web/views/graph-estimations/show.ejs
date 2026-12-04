@@ -2,8 +2,13 @@
 <%- include('../partials/header') %>
 <%
   const gate = run.pending_gate ? run.pending_gate.gate : null;
-  const stateLabel = { paused: 'pausada', running: 'en curso', completed: 'completada' }[run.state] || run.state;
-  const stateClass = run.state === 'completed' ? 'text-green-300' : (run.state === 'paused' ? 'text-yellow-200' : 'text-brand');
+  const isLive = live || run.state === 'running';
+  // Mientras llega el primer snapshot, la API puede devolver "completed" con
+  // valores vacíos; en vivo y sin status todavía, mostramos "en curso".
+  const inProgress = live && !run.status && !run.proposal && !run.pending_gate;
+  const shownState = inProgress ? 'running' : run.state;
+  const stateLabel = { paused: 'pausada', running: 'en curso', completed: 'completada' }[shownState] || shownState;
+  const stateClass = shownState === 'completed' ? 'text-green-300' : (shownState === 'paused' ? 'text-yellow-200' : 'text-brand');
 %>
 
 <div class="max-w-5xl mx-auto py-12 px-4">
@@ -27,7 +32,7 @@
     </div>
   <% } %>
 
-  <% if (live || run.state === 'running') { %>
+  <% if (isLive) { %>
     <section class="mb-10">
       <h2 class="text-xl font-bold tracking-tight text-white mb-4">Los agentes están trabajando</h2>
       <%- include('_live_flow', { progress, live: true, estimationId: run.estimation_id }) %>
@@ -72,24 +77,5 @@
     </section>
   <% } %>
 </div>
-
-<% if (live || run.state === 'running') { %>
-<script>
-  const estimationId = <%- JSON.stringify(run.estimation_id) %>;
-  async function pollGraph() {
-    try {
-      const response = await fetch(`/graph-estimations/${estimationId}/progress`);
-      if (!response.ok) return;
-      const data = await response.json();
-      if (data.state !== "running") {
-        window.location.href = `/graph-estimations/${estimationId}`;
-      }
-    } catch (_error) {
-      /* reintenta en el siguiente tick */
-    }
-  }
-  setInterval(pollGraph, 2000);
-</script>
-<% } %>
 
 <%- include('../partials/footer') %>

@@ -61,8 +61,10 @@ export function graphEstimationsRouter({ graphClient }) {
     }
 
     try {
-      const run = await graphClient.startRun(transcript);
-      res.redirect(`/graph-estimations/${run.estimation_id}`);
+      // Arranque en segundo plano: el wizard muestra el panel de agentes desde
+      // el primer nodo y hace polling hasta el gate 1.
+      const run = await graphClient.startStream(transcript);
+      res.redirect(`/graph-estimations/${run.estimation_id}?live=1`);
     } catch (error) {
       if (error instanceof GraphEstimationError || error instanceof UnavailableError) {
         res.status(errorStatus(error)).render("graph-estimations/new", {

@@ -335,9 +335,12 @@ uv run python scripts/run_graph_s13.py --live --auto --memory \
     --transcript examples/session-12/sample_transcript_simple.txt
 ```
 
-En la web, `cliente-web` monta el wizard `/graph-estimations`: arranque → gate 1
-(estructura editable) → panel de agentes en vivo → gate 2 (estimación + informe
-de fiabilidad + overrides + propuesta opcional) → resultado y propuesta.
+En la web, `cliente-web` monta el wizard `/graph-estimations`: el arranque es en
+segundo plano, así que el panel de agentes en vivo aparece **desde el primer
+nodo** → gate 1 (estructura editable) → panel → gate 2 (estimación + informe de
+fiabilidad + overrides + propuesta opcional) → resultado y propuesta. El panel
+hace polling de `/progress` y se detiene mostrando el error si la ejecución falla
+en background.
 
 ### Tests
 

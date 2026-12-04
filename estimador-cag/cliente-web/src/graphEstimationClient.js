@@ -72,6 +72,18 @@ export class HttpGraphEstimationClient {
     return this.#request("POST", "/api/v1/graph/estimate/from-transcript", body);
   }
 
+  /**
+   * Arranca el flujo en segundo plano (streaming de actividad).
+   *
+   * Devuelve de inmediato ``{estimation_id, state: "running"}``: el panel en vivo
+   * hace polling de ``getProgress`` hasta que la ejecución pausa o termina.
+   */
+  async startStream(transcript, estimationId = null) {
+    const body = { transcript };
+    if (estimationId) body.estimation_id = estimationId;
+    return this.#request("POST", "/api/v1/graph/estimate/stream", body);
+  }
+
   /** Reanuda con la decisión humana (bloqueante hasta el siguiente gate). */
   async resumeRun(estimationId, decision) {
     return this.#request("POST", `/api/v1/graph/estimate/${estimationId}/resume`, {

@@ -7,6 +7,7 @@
     <span id="live-state" class="text-xs font-mono text-brand"><%= (progress && progress.state) || 'running' %></span>
   </div>
   <div id="live-agents" class="space-y-3"></div>
+  <div id="live-error" class="hidden mt-4 rounded-md border border-red-400/40 bg-red-400/10 p-3 text-red-200 text-sm"></div>
 </div>
 
 <script>
@@ -30,6 +31,19 @@
       .replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;")
       .replaceAll('"', "&quot;");
+  }
+
+  function showError(message) {
+    const box = document.getElementById("live-error");
+    if (!box) return;
+    box.textContent = message || "La ejecución falló.";
+    box.classList.remove("hidden");
+    const stateEl = document.getElementById("live-state");
+    if (stateEl) stateEl.textContent = "error";
+  }
+
+  function firstError(activity) {
+    return (activity || []).find((entry) => entry.node === "error") || null;
   }
 
   function render(activity, state) {
@@ -61,14 +75,23 @@
   }
 
   render(initialActivity, null);
+  const initialError = firstError(initialActivity);
+  if (initialError) showError(initialError.message);
 
-  if (isLive && estimationId) {
+  if (isLive && estimationId && !initialError) {
     let timer = null;
     async function pollGraph() {
       try {
         const response = await fetch(`/graph-estimations/${estimationId}/progress`);
         if (!response.ok) return;
         const data = await response.json();
+        const errorEntry = firstError(data.activity);
+        if (errorEntry) {
+          clearInterval(timer);
+          render(data.activity || [], "error");
+          showError(errorEntry.message);
+          return;
+        }
         render(data.activity || [], data.state);
         if (data.state !== "running") {
           clearInterval(timer);
