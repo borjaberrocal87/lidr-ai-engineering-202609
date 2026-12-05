@@ -1,0 +1,20 @@
+<%
+  const history = run.routing_history || [];
+%>
+<% if (!history.length) { %>
+  <p class="text-white/60 text-sm">Sin decisiones de enrutado registradas.</p>
+<% } else { %>
+  <ul class="divide-y divide-white/10 rounded-md border border-white/10 bg-white/5">
+    <% history.forEach((record) => { %>
+      <li class="px-4 py-3">
+        <div class="flex items-baseline justify-between gap-3">
+          <span class="font-mono text-white/80 text-sm">paso <%= record.step %> → <%= record.next_agent %></span>
+          <span class="text-xs font-bold tracking-tight <%= record.source === 'llm' ? 'text-brand' : 'text-yellow-200' %>">
+            <%= record.source %>
+          </span>
+        </div>
+        <p class="text-white/60 text-sm mt-1"><%= record.reason %></p>
+      </li>
+    <% }); %>
+  </ul>
+<% } %>

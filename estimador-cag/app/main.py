@@ -19,6 +19,7 @@ from app.api import (
     retrieval_multi_source,
     search,
     sessions,
+    supervisor_estimation,
 )
 from app.api import config as config_router
 from app.api.embeddings import router as embeddings_router
@@ -39,6 +40,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     log = structlog.get_logger()
     _app.state.graph = None
     _app.state.graph_activity = None
+    _app.state.supervisor_graph = None
 
     try:
         from app.dependencies import get_catalog
@@ -88,6 +90,29 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
                     checkpointer=checkpointer,
                 )
                 log.info("graph_ready")
+
+            # Sesión 14 — el flujo supervisor comparte el MISMO checkpointer (y
+            # sus tablas) que el grafo de S13, con un namespace de thread propio.
+            # Un fallo aquí no tumba el grafo de S13: se degrada a 503 solo el
+            # endpoint /supervisor.
+            try:
+                from app.dependencies import build_supervisor_estimation_graph
+
+                _app.state.supervisor_graph = build_supervisor_estimation_graph(checkpointer)
+                if _app.state.supervisor_graph is not None:
+                    log.info("supervisor_graph_ready")
+                else:
+                    log.warning(
+                        "supervisor_graph.disabled",
+                        reason="no_embeddings_configured",
+                    )
+            except Exception as exc:
+                log.error(
+                    "supervisor_graph.startup_failed",
+                    error_type=type(exc).__name__,
+                    error=str(exc)[:300],
+                )
+                _app.state.supervisor_graph = None
         except Exception as exc:
             log.error(
                 "graph.startup_failed",
@@ -160,6 +185,7 @@ app.include_router(corpus_index.router, prefix="/api/v1")
 app.include_router(agent_estimation.router, prefix="/api/v1")
 # Sesión 13 — el flujo de estimación como grafo LangGraph.
 app.include_router(graph_estimation.router, prefix="/api/v1")
+app.include_router(supervisor_estimation.router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["health"], summary="Estado del servicio")

@@ -1,0 +1,33 @@
+Reunión de descubrimiento — Proyecto "Reaseguro Atlas"
+Cliente: Rodrigo Merino (Director de Riesgos, Cobertura Andina)
+Consultor: equipo de estimación
+Fecha: reunión inicial
+
+[00:00:12] Consultor: Contadme el proyecto con calma.
+
+[00:00:20] Rodrigo: Son dos piezas muy distintas y una nos preocupa. La primera es el backoffice
+de pólizas: alta, consulta y renovación de contratos sobre una base relacional. Eso lo tenemos
+claro y hay precedente en la casa.
+
+[00:00:58] Consultor: Bien. ¿Y la segunda?
+
+[00:01:04] Rodrigo: Un motor de cálculo actuarial para reaseguro. Necesitamos modelos de
+siniestralidad dinámicos, simulación de escenarios de catástrofe y valoración de exposiciones por
+sociedad y por tratado. No se parece a nada que hayamos construido antes y no tenemos una
+referencia interna de esfuerzo.
+
+[00:01:46] Consultor: ¿Habéis hecho algo similar en el pasado?
+
+[00:01:52] Rodrigo: No. Es terreno nuevo para nosotros. De ahí que queramos una estimación con
+mucho cuidado: preferimos que nos digáis que hace falta revisarla a que nos deis un número que
+luego se quede corto.
+
+[00:02:19] Consultor: ¿Stack y equipo?
+
+[00:02:24] Rodrigo: Python para el motor, .NET para el backoffice de pólizas, y SQL Server.
+Somos un equipo pequeño.
+
+[00:02:40] Consultor: Entendido: un backoffice de pólizas con precedente claro y un motor de
+cálculo actuarial de reaseguro sin precedente en vuestros proyectos anteriores.
+
+[00:02:58] Rodrigo: Exacto. Y el segundo es el que nos quita el sueño.

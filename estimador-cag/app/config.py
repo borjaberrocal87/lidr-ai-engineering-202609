@@ -208,6 +208,16 @@ class Settings(BaseSettings):
     # TTL del feed de actividad en vivo del grafo (segundos).
     graph_activity_ttl: int = 3_600
 
+    # Sesión 14 — flujo supervisor multi-agente. El router decide con un modelo
+    # barato; el presupuesto de pasos es el techo duro a bucles y gasto. La
+    # puerta humana se dispara por señal (confianza / fuera de rango / sin
+    # precedente), no de forma incondicional.
+    supervisor_routing_model: str = "gpt-5-mini"
+    supervisor_max_steps: int = 12
+    supervisor_confidence_threshold: float = 0.6
+    supervisor_min_grounded_ratio: float = 0.5
+    supervisor_audit_args_preview_chars: int = 200
+
     # Retrieval: k candidatos, umbral de distancia coseno (menor = más similar)
     # y presupuesto de contexto en tokens.
     rag_retrieval_top_k: int = 10

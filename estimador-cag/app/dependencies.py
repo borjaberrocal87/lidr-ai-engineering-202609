@@ -560,6 +560,33 @@ def get_graph_activity() -> Any:
     return GraphActivityLog.from_settings(get_settings())
 
 
+def build_supervisor_estimation_graph(checkpointer: Any) -> Any | None:
+    """Compila el grafo supervisor de S14 sobre el checkpointer compartido.
+
+    Es el composition root del flujo supervisor: construye el backend de
+    recuperación (el único punto donde toca el retrieval de S9-S10) y el wrapper
+    LLM, y los inyecta en ``build_supervisor_graph``. Devuelve ``None`` sin
+    embeddings configurados, para que el lifespan deje el endpoint en 503 sin
+    romper el resto del servicio.
+    """
+    from app.generation.agentic.estimation_supervisor.build import (
+        build_supervisor_graph as _build,
+    )
+
+    settings = get_settings()
+    backend = make_budget_search_backend(
+        top_k=settings.graph_search_top_k,
+        distance_threshold=settings.graph_search_distance_threshold,
+    )
+    if backend is None:
+        return None
+    return _build(
+        llm_wrapper=get_llm_wrapper(),
+        backend=backend,
+        checkpointer=checkpointer,
+    )
+
+
 # --- Sesión 7 (directo) — una factoría por estrategia de chunking --------------
 
 
