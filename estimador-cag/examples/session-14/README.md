@@ -43,5 +43,7 @@ docker compose exec api python scripts/run_supervisor_s14.py \
     --out examples/session-14/trace_edge_case.txt
 ```
 
-The rendered trace (`routing_history`, `agent_contributions`, the gate reasons and
-the human decision) is summarised in `docs/sesion-14-sistema-multi-agente.md`.
+The rendered trace is **self-contained**: when the gate trips, a `HUMAN REVIEW`
+block (gate, reasons, threshold, decision) is written before the final state,
+followed by `routing_history` and `agent_contributions`. It is summarised in
+`docs/sesion-14-sistema-multi-agente.md`.

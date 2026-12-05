@@ -1,4 +1,15 @@
 ==============================================================================
+HUMAN REVIEW — la puerta se disparó
+==============================================================================
+gate       : low_confidence_review
+confidence : 0.0
+threshold  : 0.6
+reasons:
+  - confidence 0.00 is below the 0.60 threshold
+  - only 0/4 components have any precedent in the historical budgets
+decision   : reject
+
+==============================================================================
 SESSION 14 — SUPERVISOR MULTI-AGENT RUN
 ==============================================================================
 estimation_id : s14-sample_transcript_edge_case
@@ -6,66 +17,63 @@ status        : rejected
 confidence    : 0.0
 
 ROUTING HISTORY
-   1. requirements_extractor [llm] — There is a transcript (1492 chars) but no requirements or components extracted yet; the requirements_extractor must run first to produce those outputs before any budgeting or estimation can proceed.
-   2. budget_searcher [llm] — State has transcript, requirements, and 5 classified components but no budget_matches (0/5 covered); budget_searcher is the next specialist that can produce reference hours for the components.
-   3. estimate_generator [llm] — Transcript, requirements and components exist and the budget_searcher has run (budget_matches present though empty); estimate_generator is the next step since it requires the budget search output to produce the consolidated estimate (coherence_validator and finish require the estimate first).
-   4. coherence_validator [llm] — The transcript, requirements, components, and an estimate are present but validation has not run; coherence_validator needs the produced estimate and can now perform the validation (budget_searcher and estimate_generator have already produced outputs, so they cannot be rerun).
-   5. human_review_gate [llm] — Transcript, requirements, and components exist; budget_matches are empty but an estimate has been produced and validation run — both required outputs are present, so choose finish.
+   1. requirements_extractor [llm] — Transcript is available but no requirements or components have been extracted; the requirements_extractor is the only agent that can run now to produce requirements and components from the transcript.
+   2. budget_searcher [llm] — We have transcript, requirements, and 4 classified components but zero budget_matches; budget_searcher needs the components to produce reference budgets before estimation can proceed.
+   3. estimate_generator [llm] — Requirements and components exist and budget_searcher has already run (returned 0 matches); the estimate is not yet produced and estimate_generator can run now because the budget search step has completed (even if empty).
+   4. coherence_validator [llm] — State has transcript, requirements, components, and an estimate produced, but validation is missing; coherence_validator needs the estimate and hasn't run yet, so it can make progress now.
+   5. human_review_gate [llm] — State has transcript, requirements (11), components (4), budget_matches present (0/4), and both estimate and validation have been produced — the estimate has been produced and validated, so finish.
 
 AGENT CONTRIBUTIONS
-   1. supervisor · route · tool=— · outcome=ok · 3924 ms — -> requirements_extractor (llm): There is a transcript (1492 chars) but no requirements or components extracted yet; the requirements_extractor must run first to produce those outputs before any budgeting or estimation can proceed.
-   1. requirements_extractor · extract_requirements · tool=— · outcome=ok · 31083 ms — 10 requirements extracted from the transcript
-   1. requirements_extractor · classify_components · tool=— · outcome=ok · 20449 ms — 5 components classified
-   2. supervisor · route · tool=— · outcome=ok · 3857 ms — -> budget_searcher (llm): State has transcript, requirements, and 5 classified components but no budget_matches (0/5 covered); budget_searcher is the next specialist that can produce reference hours for the components.
+   1. supervisor · route · tool=— · outcome=ok · 3468 ms — -> requirements_extractor (llm): Transcript is available but no requirements or components have been extracted; the requirements_extractor is the only agent that can run now to produce requirements and components from the transcript.
+   1. requirements_extractor · extract_requirements · tool=— · outcome=ok · 10965 ms — 11 requirements extracted from the transcript
+   1. requirements_extractor · classify_components · tool=— · outcome=ok · 7081 ms — 4 components classified
+   2. supervisor · route · tool=— · outcome=ok · 2309 ms — -> budget_searcher (llm): We have transcript, requirements, and 4 classified components but zero budget_matches; budget_searcher needs the components to produce reference budgets before estimation can proceed.
    2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — no historical items for 'Policy Backoffice (.NET) (backend)'
-   2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — no historical items for 'SQL Server Database (infrastructure)'
+   2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — no historical items for 'Relational Database (Microsoft SQL Server) (infrastructure)'
    2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — no historical items for 'Actuarial Engine (Python) (analytics)'
-   2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — no historical items for 'Actuarial Integration APIs (integration)'
-   2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — no historical items for 'Project Estimation & Governance (project_management)'
-   3. supervisor · route · tool=— · outcome=ok · 5118 ms — -> estimate_generator (llm): Transcript, requirements and components exist and the budget_searcher has run (budget_matches present though empty); estimate_generator is the next step since it requires the budget search output to produce the consolidated estimate (coherence_validator and finish requir
-   3. estimate_generator · calculate_estimate · tool=calculate_estimate · outcome=ok · 0 ms — total=0.0h across 5 components
-   4. supervisor · route · tool=— · outcome=ok · 5424 ms — -> coherence_validator (llm): The transcript, requirements, components, and an estimate are present but validation has not run; coherence_validator needs the produced estimate and can now perform the validation (budget_searcher and estimate_generator have already produced outputs, so they cannot be 
-   4. coherence_validator · validate_estimate · tool=validate_estimate · outcome=ok · 0 ms — 6 issue(s) found
-   5. supervisor · route · tool=— · outcome=ok · 4809 ms — -> human_review_gate (llm): Transcript, requirements, and components exist; budget_matches are empty but an estimate has been produced and validation run — both required outputs are present, so choose finish.
+   2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — no historical items for 'Project Estimation & Documentation (management)'
+   3. supervisor · route · tool=— · outcome=ok · 4598 ms — -> estimate_generator (llm): Requirements and components exist and budget_searcher has already run (returned 0 matches); the estimate is not yet produced and estimate_generator can run now because the budget search step has completed (even if empty).
+   3. estimate_generator · calculate_estimate · tool=calculate_estimate · outcome=ok · 0 ms — total=0.0h across 4 components
+   4. supervisor · route · tool=— · outcome=ok · 5150 ms — -> coherence_validator (llm): State has transcript, requirements, components, and an estimate produced, but validation is missing; coherence_validator needs the estimate and hasn't run yet, so it can make progress now.
+   4. coherence_validator · validate_estimate · tool=validate_estimate · outcome=ok · 0 ms — 5 issue(s) found
+   5. supervisor · route · tool=— · outcome=ok · 5975 ms — -> human_review_gate (llm): State has transcript, requirements (11), components (4), budget_matches present (0/4), and both estimate and validation have been produced — the estimate has been produced and validated, so finish.
    5. human_reviewer · decide · tool=— · outcome=ok · None ms — decision=reject
 
 REQUIREMENTS
-  - Implement a policy backoffice supporting contract creation (alta) backed by a relational database.
-  - Implement contract query (consulta) functionality in the policy backoffice.
-  - Implement contract renewal (renovación) functionality in the policy backoffice.
-  - Implement the backoffice using .NET.
-  - Use SQL Server as the relational database for policy data.
+  - Implement a policy backoffice that supports contract creation (policy issuance) on a relational database.
+  - Implement policy backoffice functionality to query/search contracts.
+  - Implement policy backoffice functionality to renew contracts.
+  - Implement the policy backoffice using .NET.
+  - Use Microsoft SQL Server as the relational database for the backoffice.
   - Develop an actuarial calculation engine for reinsurance implemented in Python.
   - Implement dynamic loss (siniestralidad) models in the actuarial engine.
   - Implement catastrophe scenario simulation capability in the actuarial engine.
-  - Implement valuation of exposures by company (sociedad) and by treaty in the actuarial engine.
-  - Provide a conservative, carefully qualified project effort estimate that identifies uncertainties and includes a process to revise the estimate if needed.
+  - Provide exposure valuation by company (sociedad) in the actuarial engine.
+  - Provide exposure valuation by treaty (tratado) in the actuarial engine.
+  - Deliver a conservative, carefully-documented project estimate that highlights uncertainties and explicitly recommends review points if needed.
 
 COMPONENTS
   - Policy Backoffice (.NET) [backend]
-  - SQL Server Database [infrastructure]
+  - Relational Database (Microsoft SQL Server) [infrastructure]
   - Actuarial Engine (Python) [analytics]
-  - Actuarial Integration APIs [integration]
-  - Project Estimation & Governance [project_management]
+  - Project Estimation & Documentation [management]
 
 BUDGET MATCHES (0)
   (none)
 
 ESTIMATE
   - Policy Backoffice (.NET): unbudgeted — No historical reference found; not estimated (unbudgeted).
-  - SQL Server Database: unbudgeted — No historical reference found; not estimated (unbudgeted).
+  - Relational Database (Microsoft SQL Server): unbudgeted — No historical reference found; not estimated (unbudgeted).
   - Actuarial Engine (Python): unbudgeted — No historical reference found; not estimated (unbudgeted).
-  - Actuarial Integration APIs: unbudgeted — No historical reference found; not estimated (unbudgeted).
-  - Project Estimation & Governance: unbudgeted — No historical reference found; not estimated (unbudgeted).
+  - Project Estimation & Documentation: unbudgeted — No historical reference found; not estimated (unbudgeted).
   TOTAL: 0.0h
 
 VALIDATION
   ok: False
   - 'Policy Backoffice (.NET)' has no historical reference (unbudgeted).
-  - 'SQL Server Database' has no historical reference (unbudgeted).
+  - 'Relational Database (Microsoft SQL Server)' has no historical reference (unbudgeted).
   - 'Actuarial Engine (Python)' has no historical reference (unbudgeted).
-  - 'Actuarial Integration APIs' has no historical reference (unbudgeted).
-  - 'Project Estimation & Governance' has no historical reference (unbudgeted).
+  - 'Project Estimation & Documentation' has no historical reference (unbudgeted).
   - Total hours is non-positive.
 
 HUMAN DECISION
@@ -73,8 +81,7 @@ HUMAN DECISION
 
 ERRORS / ISSUES
   - 'Policy Backoffice (.NET)' has no historical reference (unbudgeted).
-  - 'SQL Server Database' has no historical reference (unbudgeted).
+  - 'Relational Database (Microsoft SQL Server)' has no historical reference (unbudgeted).
   - 'Actuarial Engine (Python)' has no historical reference (unbudgeted).
-  - 'Actuarial Integration APIs' has no historical reference (unbudgeted).
-  - 'Project Estimation & Governance' has no historical reference (unbudgeted).
+  - 'Project Estimation & Documentation' has no historical reference (unbudgeted).
   - Total hours is non-positive.

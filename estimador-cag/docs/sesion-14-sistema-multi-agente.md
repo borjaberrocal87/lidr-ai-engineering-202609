@@ -232,49 +232,41 @@ uv run python scripts/run_supervisor_s14.py --memory --stub-empty \
     --decision reject --out examples/session-14/trace_edge_case.txt
 ```
 
-El flujo se detuvo en la puerta y se reanudó con `reject`. Extracto de
+El flujo se detuvo en la puerta y se reanudó con `reject`. El fichero de entrega
+es **autocontenido**: el bloque `HUMAN REVIEW` (payload de la pausa y decisión)
+precede al estado final. Extracto de
 `examples/session-14/trace_edge_case.txt`:
 
 ```text
+==============================================================================
+HUMAN REVIEW — la puerta se disparó
+==============================================================================
+gate       : low_confidence_review
+confidence : 0.0
+threshold  : 0.6
+reasons:
+  - confidence 0.00 is below the 0.60 threshold
+  - only 0/4 components have any precedent in the historical budgets
+decision   : reject
+
+==============================================================================
+SESSION 14 — SUPERVISOR MULTI-AGENT RUN
+==============================================================================
 estimation_id : s14-sample_transcript_edge_case
 status        : rejected
 confidence    : 0.0
 
 ROUTING HISTORY
-   1. requirements_extractor [llm] — There is a transcript (1492 chars) but no requirements or components extracted yet...
-   2. budget_searcher [llm] — State has transcript, requirements, and 5 classified components but no budget_matches (0/5 covered)...
-   3. estimate_generator [llm] — ... estimate_generator is the next step since it requires the budget search output...
-   4. coherence_validator [llm] — ... validation has not run; coherence_validator needs the produced estimate...
-   5. human_review_gate [llm] — ... an estimate has been produced and validation run — both required outputs are present, so choose finish.
-
-AGENT CONTRIBUTIONS
-   1. supervisor · route · tool=— · outcome=ok · 3924 ms — -> requirements_extractor (llm)
-   1. requirements_extractor · extract_requirements · tool=— · outcome=ok · 31083 ms — 10 requirements extracted
-   1. requirements_extractor · classify_components · tool=— · outcome=ok · 20449 ms — 5 components classified
-   2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — no historical items for 'Policy Backoffice (.NET) (backend)'
-   2. budget_searcher · search_budgets · tool=search_budgets · outcome=ok · 0 ms — no historical items for 'Actuarial Engine (Python) (analytics)'
-   3. estimate_generator · calculate_estimate · tool=calculate_estimate · outcome=ok · 0 ms — total=0.0h across 5 components
-   4. coherence_validator · validate_estimate · tool=validate_estimate · outcome=ok · 0 ms — 6 issue(s) found
-   5. human_reviewer · decide · tool=— · outcome=ok · None ms — decision=reject
-
-HUMAN DECISION
-  decision: reject
+   1. requirements_extractor [llm] — ...
+   2. budget_searcher [llm] — ...
+   3. estimate_generator [llm] — ...
+   4. coherence_validator [llm] — ...
+   5. human_review_gate [llm] — ...
 ```
 
-La puerta se disparó con dos motivos (salida de consola del mismo run):
-
-```text
-=== REVISIÓN HUMANA · la puerta se ha disparado ===
-  "gate": "low_confidence_review",
-  "reasons": [
-    "confidence 0.00 is below the 0.60 threshold",
-    "only 0/5 components have any precedent in the historical budgets"
-  ],
-  "confidence": 0.0,
-  "threshold": 0.6
-Reanudando con decisión: reject
-revisiones humanas reanudadas: 1
-```
+La traza completa — las cinco decisiones de enrutado con su razón y las
+contribuciones de auditoría, incluidas las búsquedas sin resultados — está en el
+propio fichero.
 
 **Contraste (happy path).** `trace_happy_path.txt` es otra ejecución real offline
 (`--stub`) sobre un backend de autenticación con precedente claro. El LLM lo

@@ -128,6 +128,29 @@ async def _probe_violation(backend: BudgetSearchBackend) -> None:
     print("(la denegación queda en el log como 'agent_privilege_denied')\n")
 
 
+def _render_review(review: dict[str, Any]) -> str:
+    """Render one human-review checkpoint (the payload + the decision taken)."""
+
+    payload = review.get("payload") or {}
+    decision = review.get("decision")
+    lines = [
+        "=" * 78,
+        "HUMAN REVIEW — la puerta se disparó",
+        "=" * 78,
+        f"gate       : {payload.get('gate', '-')}",
+        f"confidence : {payload.get('confidence')}",
+        f"threshold  : {payload.get('threshold')}",
+        "reasons:",
+    ]
+    reasons = payload.get("reasons") or []
+    if reasons:
+        lines += [f"  - {reason}" for reason in reasons]
+    else:
+        lines.append("  (no reasons recorded)")
+    lines.append(f"decision   : {decision if decision is not None else '(pendiente)'}")
+    return "\n".join(lines)
+
+
 async def _run(
     graph: Any,
     transcript: str,
@@ -136,10 +159,11 @@ async def _run(
     decision: str,
     overrides: dict[str, Any] | None,
     pause_only: bool,
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     config = _thread_config(estimation_id)
     await graph.ainvoke({"transcript": transcript, "estimation_id": estimation_id}, config)
     resumed = 0
+    reviews: list[dict[str, Any]] = []
     while True:
         snapshot = await graph.aget_state(config)
         interrupts = getattr(snapshot, "interrupts", ()) or ()
@@ -149,6 +173,7 @@ async def _run(
         print("\n=== REVISIÓN HUMANA · la puerta se ha disparado ===")
         print(json.dumps(payload, indent=2, ensure_ascii=False, default=str))
         if pause_only:
+            reviews.append({"payload": payload, "decision": None})
             print("\n(--pause-only: ejecución dejada pausada en el checkpoint)")
             break
         resume_payload: dict[str, Any] = {"decision": decision}
@@ -156,12 +181,15 @@ async def _run(
             resume_payload["estimate_overrides"] = overrides
         print(f"\nReanudando con decisión: {decision}")
         await graph.ainvoke(Command(resume=resume_payload), config)
+        reviews.append({"payload": payload, "decision": decision})
         resumed += 1
     print(f"\nrevisiones humanas reanudadas: {resumed}")
-    return getattr(snapshot, "values", {}) or {}
+    return getattr(snapshot, "values", {}) or {}, reviews
 
 
-async def _with_checkpointer(args: argparse.Namespace, runner: Any) -> dict[str, Any]:
+async def _with_checkpointer(
+    args: argparse.Namespace, runner: Any
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     if args.memory:
         from langgraph.checkpoint.memory import MemorySaver
 
@@ -210,7 +238,7 @@ async def _main_async(args: argparse.Namespace) -> int:
     if args.violate:
         await _probe_violation(backend)
 
-    async def _build(checkpointer: Any) -> dict[str, Any]:
+    async def _build(checkpointer: Any) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         graph = build_supervisor_graph(
             llm_wrapper=get_llm_wrapper(),
             backend=backend,
@@ -225,14 +253,18 @@ async def _main_async(args: argparse.Namespace) -> int:
             pause_only=args.pause_only,
         )
 
-    state = await _with_checkpointer(args, _build)
+    state, reviews = await _with_checkpointer(args, _build)
     rendered = render_run(state)
     print("\n" + rendered)
 
     if args.out:
+        # The delivered trace is self-contained: every human pause (payload +
+        # decision) precedes the final rendered state.
+        sections = [_render_review(review) for review in reviews]
+        out_text = "\n\n".join([*sections, rendered])
         out_path = Path(args.out)
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(rendered + "\n", encoding="utf-8")
+        out_path.write_text(out_text + "\n", encoding="utf-8")
         print(f"\nrun escrito en: {out_path}")
     return 0
 
