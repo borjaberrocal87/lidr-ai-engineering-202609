@@ -71,7 +71,141 @@ thread con prefijo `s14:` porque el checkpointer se comparte con S13; y
 `requirements_extractor` absorbe extracción + clasificación (dos llamadas
 estructuradas, cero tools).
 
+## Cómo funciona, pieza a pieza
+
+Piensa en el flujo como un equipo de trabajo: un **coordinador** (supervisor),
+cuatro **especialistas** (agentes), una **pizarra compartida** (estado), un
+**guardia de seguridad** (privilegios), un **revisor humano** (gate) y el **plano
+de montaje** (`build.py`). Todos los ficheros viven en
+`app/generation/agentic/estimation_supervisor/`.
+
+```text
+            START
+              │
+              ▼
+       ┌─▶ supervisor ──Command(goto)──┬──▶ requirements_extractor ──┐
+       │                               ├──▶ budget_searcher ─────────┤
+       │                               ├──▶ estimate_generator ──────┤
+       └──────── vuelta estática ──────┼──▶ coherence_validator ─────┘
+                                       │
+                                       └──▶ human_review_gate ──▶ END
+```
+
+### 1. La pizarra — `state.py`
+
+`SupervisorState` es el estado compartido: todos leen y escriben ahí, no se pasan
+mensajes entre agentes. Hereda de `EstimationState` (S13) — `transcript`,
+`requirements`, `components`, `budget_matches`, `estimate`, `errors`… — y añade
+dos cuadernos que solo crecen:
+
+- `routing_history`: una fila por decisión del supervisor (a quién, por qué y
+  **quién decidió**: `llm`, `fallback` o `limit`).
+- `agent_contributions`: una fila por acción auditable (llamada al modelo, a una
+  tool, o una tool **denegada**).
+
+Los reducers `merge_routing_history` y `merge_agent_contributions` son
+**idempotentes**: como `interrupt()` re-ejecuta el nodo al reanudar, la misma fila
+se fusiona en lugar de duplicarse.
+
+### 2. El guardia — `privilege.py`
+
+Define quién puede tocar qué:
+
+| Agente | Tools permitidas |
+|---|---|
+| `supervisor` | ninguna (solo enruta) |
+| `requirements_extractor` | ninguna (solo el modelo) |
+| `budget_searcher` | `search_budgets` |
+| `estimate_generator` | `calculate_estimate` |
+| `coherence_validator` | `validate_estimate` |
+
+- `AGENT_PRIVILEGES` es la norma; `assert_allowed` lanza `PrivilegeViolation` si
+  alguien intenta algo fuera de su lista.
+- `guarded_dispatch` es el **único camino** para ejecutar una tool: comprueba la
+  tabla **antes**, delega en el `dispatch_tool` de S12 y registra el intento. Una
+  denegación **no rompe el run**: devuelve `outcome="denied"` y queda en el log
+  (`agent_privilege_denied`) y en la pizarra.
+
+### 3. Los especialistas — `agents.py`
+
+Cada uno es una función pura `estado → actualización parcial`, con sus
+dependencias inyectadas (no importan `app.dependencies`).
+
+- **`make_requirements_extractor`**: lee la transcripción y hace **dos llamadas**
+  al modelo (requisitos y componentes). **Cero tools**. Absorbe los antiguos
+  “extraer” y “clasificar” porque ambos son puro razonamiento.
+- **`make_budget_searcher`**: por cada componente llama a `search_budgets` (vía
+  `guarded_dispatch`) y devuelve los `budget_matches` nuevos. Un fallo puntual es
+  blando: va a `errors` y sigue.
+- **`make_estimate_generator`**: consolida componentes + referencias con
+  `calculate_estimate`; es determinista (mediana + contingencia, sin análogo →
+  `unbudgeted` a 0 h).
+- **`make_coherence_validator`**: ejecuta `validate_estimate` y escribe los
+  **hechos** de la señal (`confidence`, `out_of_range`, `grounded_components`).
+  **No decide** si hay pausa.
+
+Cada agente deja su rastro en `agent_contributions` y un `NodeRun` para el
+timeline.
+
+### 4. El coordinador — `supervisor.py`
+
+Es el nodo que **decide quién actúa** en runtime (`make_supervisor`). En cada
+pasada:
+
+1. **Resumen factual** (`_summarise`): cuántos requisitos/componentes/matches hay,
+   si hay estimación y quién ya actuó. **No** pasa la transcripción entera: para
+   enrutar solo hace falta saber qué existe, no qué dice.
+2. **Decisión del modelo**: `complete_structured` devuelve `SupervisorDecision`
+   (un `Literal`: uno de los cuatro agentes o `finish`).
+3. **Tres frenos deterministas**:
+   - **Presupuesto de pasos** (`supervisor_max_steps`): evita bucles infinitos y
+     limita gasto.
+   - **Guardia de legalidad** (`_is_legal`): rechaza un agente cuyas entradas no
+     existen o al que ya se despachó. “¿Actuó?” se mira en `routing_history`, no
+     en si su salida está llena: una búsqueda sin resultados dejaría
+     `budget_matches` vacío y un check por salida enrutaría en bucle.
+   - **Fallback** (`_fallback_next`): si el modelo falla o elige algo ilegal,
+     sigue la escalera canónica `extractor → buscador → generador → validador →
+     puerta`. Así el grafo **termina aunque el LLM del router esté caído**.
+4. **Devuelve `Command(goto=...)`** y apunta en `routing_history` a quién, por qué
+   y con qué `source`.
+
+### 5. El revisor humano — `gate.py`
+
+- `review_reasons` es una **función pura** que dice si hay que parar. Los tres
+  disparadores (confianza baja, estimación fuera de rango, poco precedente) se
+  detallan en la sección siguiente.
+- `human_review_gate`: si **no** hay motivos, sigue sola y fija `status`
+  (`validated`/`needs_review`). Si hay motivos, llama a `interrupt()` **antes de
+  escribir nada** (al reanudar el nodo se re-ejecuta; escribir antes duplicaría
+  efectos) y deja la ejecución pausada en el checkpoint.
+- `_apply_decision` pliega la decisión humana: `approve` → `validated`; `adjust` →
+  fusiona los cambios y **recalcula el total** desde los componentes; `reject` →
+  `rejected` y conserva la estimación **tal cual** (es evidencia).
+
+Reparto clave: el validador escribe **hechos**; la puerta posee el **veredicto**.
+
+### 6. El plano — `build.py`
+
+`build_supervisor_graph` ensambla la **estrella**:
+
+- `START → supervisor`.
+- El supervisor salta a los agentes con `Command` (aristas **dinámicas**, no
+  dibujadas de antemano).
+- Cada agente vuelve al supervisor con una arista **estática**.
+- `human_review_gate → END`: **una sola salida**, tanto si pausó como si no.
+- El `checkpointer` es obligatorio para poder pausar y reanudar.
+
+### Flujo mental en una frase
+
+El **supervisor** mira la **pizarra**, elige al **especialista** legal que puede
+avanzar, el **guardia** le deja usar solo su **tool**, y cuando el **validador**
+deja los hechos en la pizarra, la **puerta** decide si eso lo firma una
+**persona**. Todo queda escrito en `routing_history` y `agent_contributions` para
+poder reconstruirlo después.
+
 ## La puerta humana
+
 
 `coherence_validator` escribe **hechos** (`confidence`, `out_of_range`,
 `grounded_components`); `gate.py` posee el **veredicto**. `review_reasons` es una
