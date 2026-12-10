@@ -231,6 +231,14 @@ async def _main_async(args: argparse.Namespace) -> int:
     print(f"transcript    : {transcript_path}")
     print(f"checkpointer  : {'MemorySaver' if args.memory else 'AsyncPostgresSaver'}")
     print(f"estimation_id : {estimation_id}")
+    print(
+        f"competition   : {'ON' if args.competition else 'off'} "
+        f"(patrón de competición, rango en vez de media)"
+    )
+    print(
+        f"persistence   : {'ON' if args.persistence else 'off'} "
+        f"(sandboxing de escritura: save_estimate irreversible tras la puerta)"
+    )
     print("tool privileges:")
     for agent, tools in AGENT_PRIVILEGES.items():
         print(f"  - {agent}: {sorted(tools) or '(none)'}")
@@ -243,6 +251,8 @@ async def _main_async(args: argparse.Namespace) -> int:
             llm_wrapper=get_llm_wrapper(),
             backend=backend,
             checkpointer=checkpointer,
+            competitive=args.competition,
+            sandboxed=args.persistence,
         )
         return await _run(
             graph,
@@ -256,6 +266,19 @@ async def _main_async(args: argparse.Namespace) -> int:
     state, reviews = await _with_checkpointer(args, _build)
     rendered = render_run(state)
     print("\n" + rendered)
+
+    divergence = state.get("divergence")
+    if divergence:
+        print("\n=== COMPETICIÓN · DIVERGENCIA (S14 live) ===")
+        print(json.dumps(divergence, indent=2, ensure_ascii=False, default=str))
+        estimate = state.get("estimate") or {}
+        if estimate.get("range"):
+            print(f"range: {estimate['range']['low']}..{estimate['range']['high']}h")
+
+    saved = state.get("saved")
+    if saved is not None:
+        print("\n=== PERSISTENCIA · SANDBOX (S14 live) ===")
+        print(json.dumps(saved, indent=2, ensure_ascii=False, default=str))
 
     if args.out:
         # The delivered trace is self-contained: every human pause (payload +
@@ -297,6 +320,16 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--violate",
         action="store_true",
         help="Level 3: probe a denied tool call before the run.",
+    )
+    parser.add_argument(
+        "--competition",
+        action="store_true",
+        help="S14 live: run the estimate as a two-estimator competition (range, not average).",
+    )
+    parser.add_argument(
+        "--persistence",
+        action="store_true",
+        help="S14 live: append the sandboxed persistence_agent (save_estimate) after the gate.",
     )
     return parser.parse_args(argv)
 
