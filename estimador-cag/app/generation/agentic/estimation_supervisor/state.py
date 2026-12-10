@@ -138,6 +138,20 @@ class SupervisorState(EstimationState, total=False):
 
     human_decision: dict[str, Any] | None
 
+    # Session 14 (LIVE): competition — the two competing proposals, their arithmetic
+    # divergence and the synthesized range. All written once by the competitive
+    # estimate node (plain last-write-wins); ``divergence`` is a FACT the coherence
+    # validator folds into the confidence signal.
+    proposals: list[dict[str, Any]]
+    divergence: dict[str, Any] | None
+    synthesis: dict[str, Any] | None
+
+    # Session 14 (LIVE): sandboxing — ``persist_requested`` is set by the validator
+    # when persistence is enabled; it is a gate trigger (an irreversible write must be
+    # authorised by a person). ``saved`` is the guarded write's outcome envelope.
+    persist_requested: bool
+    saved: dict[str, Any] | None
+
 
 __all__ = [
     "AgentContribution",

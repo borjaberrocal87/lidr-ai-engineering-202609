@@ -34,6 +34,7 @@ from typing import Any
 
 import structlog
 
+from app.config import get_settings
 from app.foundation.llm.wrapper import LLMWrapper
 from app.generation.agentic.estimation_agent.tools import (
     CONTINGENCY_FACTOR,
@@ -52,10 +53,15 @@ from app.generation.agentic.estimation_graph.schemas import (
     RequirementsExtraction,
 )
 from app.generation.agentic.estimation_graph.state import BudgetMatch
+from app.generation.agentic.estimation_supervisor.competition import (
+    build_competition_subgraph,
+    compute_divergence,
+)
 from app.generation.agentic.estimation_supervisor.privilege import (
     guarded_dispatch,
     record_model_action,
 )
+from app.generation.agentic.estimation_supervisor.sandbox import ActionRequest, execute_guarded
 from app.generation.agentic.estimation_supervisor.state import SupervisorState
 
 log = structlog.get_logger(__name__)
@@ -244,81 +250,230 @@ def make_budget_searcher(backend: BudgetSearchBackend) -> NodeFn:
 # estimate_generator — calculate_estimate                                     #
 # --------------------------------------------------------------------------- #
 def make_estimate_generator() -> NodeFn:
-    """Consolidate components + matches into a deterministic estimate in hours."""
+    """Build the deterministic estimate node (median + contingency, no LLM)."""
 
-    async def estimate_generator(state: SupervisorState) -> dict[str, Any]:
+    return _traced_agent("estimate_generator", _estimate_generator_node)
+
+
+async def _estimate_generator_node(state: SupervisorState) -> dict[str, Any]:
+    """Consolidate components + matches into a deterministic estimate in hours.
+
+    Raw (untraced) so ``make_competitive_estimate_generator`` can reuse the exact
+    reference consolidation before layering the competition on top.
+    """
+    step = _step_of(state)
+    estimation_id = state.get("estimation_id")
+    components = state.get("components") or []
+    matches = state.get("budget_matches") or []
+
+    references_by_component: dict[str, list[BudgetMatch]] = {}
+    payload: list[dict[str, Any]] = []
+    for component in components:
+        refs = _references_for(component["name"], matches)
+        references_by_component[component["name"]] = refs
+        payload.append(
+            {
+                "name": component["name"],
+                "reference_amounts": [match["amount"] for match in refs],
+            }
+        )
+
+    outcome = await guarded_dispatch(
+        "estimate_generator",
+        "calculate_estimate",
+        {"components": payload},
+        step=step,
+        estimation_id=estimation_id,
+    )
+    contributions = [outcome["contribution"]]
+    calculation = outcome["result"] or {"components": [], "total_hours": 0.0}
+
+    report_components: list[EstimateComponent] = []
+    for item in calculation.get("components") or []:
+        name = str(item["name"])
+        refs = references_by_component.get(name, [])
+        reference_ids = sorted(
+            {
+                str(match["reference_budget_id"])
+                for match in refs
+                if match.get("reference_budget_id")
+            }
+        )
+        if item.get("unbudgeted"):
+            rationale = "No historical reference found; not estimated (unbudgeted)."
+        else:
+            rationale = (
+                f"Median of {item.get('reference_count', 0)} historical reference(s) "
+                f"plus a {CONTINGENCY_FACTOR:.0%} contingency."
+            )
+        report_components.append(
+            EstimateComponent(
+                name=name,
+                estimated_hours=float(item.get("estimated_hours") or 0.0),
+                unbudgeted=bool(item.get("unbudgeted")),
+                reference_budget_ids=reference_ids,
+                rationale=rationale,
+            )
+        )
+
+    report = EstimateReport(
+        components=report_components,
+        total_hours=float(calculation.get("total_hours") or 0.0),
+    )
+    log.info(
+        "supervisor.agent.estimate_generator",
+        components=len(report_components),
+        total_hours=report.total_hours,
+    )
+    return {"estimate": report.model_dump(), "agent_contributions": contributions}
+
+
+# --------------------------------------------------------------------------- #
+# competitive_estimate_generator (S14 LIVE) — same node, run as a competition  #
+# --------------------------------------------------------------------------- #
+def _competition_brief(state: SupervisorState, estimate: dict[str, Any]) -> str:
+    """The shared evidence both estimators read: components, references, base total."""
+    components = state.get("components") or []
+    matches = state.get("budget_matches") or []
+    lines = ["Project components and their historical reference budgets (engineer-hours):"]
+    for component in components:
+        refs = _references_for(component["name"], matches)
+        ref_text = (
+            ", ".join(f"{match['amount']:.0f}h" for match in refs)
+            if refs
+            else "no historical references"
+        )
+        lines.append(f"- {component['name']} [{component['category']}]: {ref_text}")
+    lines.append(f"\nGrounded consolidation total (engineer-hours): {estimate.get('total_hours')}")
+    return "\n".join(lines)
+
+
+def make_competitive_estimate_generator(
+    llm_wrapper: LLMWrapper,
+    *,
+    model: str,
+    temperature: float,
+    max_tokens: int,
+) -> NodeFn:
+    """The estimate step, run as a COMPETITION instead of a single consolidation.
+
+    Same node NAME as ``estimate_generator`` so the router, the dependency ladder and the
+    privilege table are all untouched — only the body changes. Two steps:
+
+    1. Produce the grounded deterministic estimate exactly as ``estimate_generator``
+       does, so ``coherence_validator`` reads the same shape it always has.
+    2. Run the two-estimator competition subgraph over the same evidence to get a RANGE
+       and the arithmetic ``divergence``. The range is attached to the estimate; the
+       divergence is written as a state FACT the validator folds into confidence, so a
+       wide spread can trip the human gate on its own.
+    """
+    competition_graph = build_competition_subgraph(
+        llm_wrapper, model=model, temperature=temperature, max_tokens=max_tokens
+    )
+
+    async def competitive_estimate_generator(state: SupervisorState) -> dict[str, Any]:
+        base = await _estimate_generator_node(state)
         step = _step_of(state)
         estimation_id = state.get("estimation_id")
-        components = state.get("components") or []
-        matches = state.get("budget_matches") or []
+        brief = _competition_brief(state, base["estimate"])
+        sub = await competition_graph.ainvoke({"brief": brief})
+        proposals = sub.get("proposals") or []
+        divergence = sub.get("divergence") or compute_divergence(proposals)
+        synthesis = sub.get("synthesis") or {}
 
-        references_by_component: dict[str, list[BudgetMatch]] = {}
-        payload: list[dict[str, Any]] = []
-        for component in components:
-            refs = _references_for(component["name"], matches)
-            references_by_component[component["name"]] = refs
-            payload.append(
-                {
-                    "name": component["name"],
-                    "reference_amounts": [match["amount"] for match in refs],
-                }
-            )
+        estimate = dict(base["estimate"])
+        if synthesis:
+            estimate["range"] = {"low": synthesis.get("low"), "high": synthesis.get("high")}
+            estimate["open_questions"] = synthesis.get("open_questions") or []
 
-        outcome = await guarded_dispatch(
-            "estimate_generator",
-            "calculate_estimate",
-            {"components": payload},
-            step=step,
-            estimation_id=estimation_id,
-        )
-        contributions = [outcome["contribution"]]
-        calculation = outcome["result"] or {"components": [], "total_hours": 0.0}
-
-        report_components: list[EstimateComponent] = []
-        for item in calculation.get("components") or []:
-            name = str(item["name"])
-            refs = references_by_component.get(name, [])
-            reference_ids = sorted(
-                {
-                    str(match["reference_budget_id"])
-                    for match in refs
-                    if match.get("reference_budget_id")
-                }
-            )
-            if item.get("unbudgeted"):
-                rationale = "No historical reference found; not estimated (unbudgeted)."
-            else:
-                rationale = (
-                    f"Median of {item.get('reference_count', 0)} historical reference(s) "
-                    f"plus a {CONTINGENCY_FACTOR:.0%} contingency."
-                )
-            report_components.append(
-                EstimateComponent(
-                    name=name,
-                    estimated_hours=float(item.get("estimated_hours") or 0.0),
-                    unbudgeted=bool(item.get("unbudgeted")),
-                    reference_budget_ids=reference_ids,
-                    rationale=rationale,
+        contributions = list(base.get("agent_contributions") or [])
+        for proposal in proposals:
+            contributions.append(
+                record_model_action(
+                    "estimate_generator",
+                    f"competition_{proposal.get('stance')}",
+                    step=step,
+                    estimation_id=estimation_id,
+                    model=model,
+                    summary=f"{proposal.get('stance')} total = {proposal.get('total_hours')}h",
                 )
             )
-
-        report = EstimateReport(
-            components=report_components,
-            total_hours=float(calculation.get("total_hours") or 0.0),
+        contributions.append(
+            record_model_action(
+                "estimate_generator",
+                "competition_synthesis",
+                step=step,
+                estimation_id=estimation_id,
+                model=model,
+                summary=f"range {synthesis.get('low')}..{synthesis.get('high')}h, "
+                f"divergence {divergence.get('ratio')} ({divergence.get('level')})",
+            )
         )
+
         log.info(
-            "supervisor.agent.estimate_generator",
-            components=len(report_components),
-            total_hours=report.total_hours,
+            "supervisor.agent.competitive_estimate_generator",
+            divergence=divergence.get("ratio"),
+            level=divergence.get("level"),
         )
-        return {"estimate": report.model_dump(), "agent_contributions": contributions}
+        return {
+            **base,
+            "estimate": estimate,
+            "proposals": proposals,
+            "divergence": divergence,
+            "synthesis": synthesis,
+            "agent_contributions": contributions,
+        }
 
-    return _traced_agent("estimate_generator", estimate_generator)
+    return _traced_agent("estimate_generator", competitive_estimate_generator)
+
+
+# --------------------------------------------------------------------------- #
+# persistence_agent (S14 LIVE) — the one WRITE, fully sandboxed                #
+# --------------------------------------------------------------------------- #
+async def persistence_agent(state: SupervisorState) -> dict[str, Any]:
+    """Persist the validated estimate — the ONLY write in the system.
+
+    Isolating the write in its own agent is layer one of the sandbox: the four read
+    agents cannot save even by accident, because the capability is not in their grant.
+    The write goes through ``execute_guarded`` (privilege + argument + tenancy checks,
+    then audit). An irreversible action with no human approval is DEFERRED, not executed
+    — which is why the flow forces the gate to pause first: the human pause IS the
+    authorisation for the irreversible write. A rejected estimate is therefore never
+    persisted.
+    """
+    step = _step_of(state)
+    estimation_id = state.get("estimation_id")
+    request = ActionRequest(
+        agent="persistence_agent",
+        tool="save_estimate",
+        args={"estimation_id": estimation_id, "estimate": state.get("estimate") or {}},
+        estimation_id=estimation_id,
+        step=step,
+    )
+    result, contribution = await execute_guarded(request, state)
+    log.info("supervisor.agent.persistence", outcome=contribution.get("outcome"))
+    return {"saved": result, "agent_contributions": [contribution]}
 
 
 # --------------------------------------------------------------------------- #
 # coherence_validator — validate_estimate + the FACT signal                   #
 # --------------------------------------------------------------------------- #
+def _apply_divergence_penalty(confidence: float, divergence: dict[str, Any] | None) -> float:
+    """Fold estimator disagreement into the confidence the gate reads.
+
+    A wide spread between the two competing estimators is uncertainty that grounding
+    cannot see, so it must be able to trip the human gate on its own. The penalty is
+    ``supervisor_divergence_penalty * ratio`` where ``ratio`` is arithmetic
+    (``competition.compute_divergence``). No divergence (competition off) → no change,
+    so the reference path is byte-for-byte unaffected.
+    """
+    ratio = float((divergence or {}).get("ratio") or 0.0)
+    if ratio <= 0.0:
+        return confidence
+    penalty = get_settings().supervisor_divergence_penalty * min(ratio, 1.0)
+    return round(max(0.0, min(1.0, confidence - penalty)), 3)
+
+
 def make_coherence_validator() -> NodeFn:
     """Run the guardrails and write the facts the human gate reads.
 
@@ -379,6 +534,11 @@ def make_coherence_validator() -> NodeFn:
         ratio = (grounded / total) if total else 0.0
         penalty = min(0.3, 0.1 * len(issues))
         confidence = round(max(0.0, ratio - penalty), 3)
+        # Competition (S14 live): a wide spread between the two estimators is
+        # structural uncertainty grounding cannot see. Fold it into the SAME
+        # confidence the gate reads, so divergence alone can trip the pause.
+        # Absent when competition is off (ratio 0 → no change).
+        confidence = _apply_divergence_penalty(confidence, state.get("divergence"))
 
         log.info(
             "supervisor.agent.coherence_validator",
@@ -397,6 +557,12 @@ def make_coherence_validator() -> NodeFn:
         }
         if issues:
             update["errors"] = issues
+        # Sandboxing (S14 live): when an irreversible save is enabled, declare it here
+        # so the gate pauses to authorise it (see gate.review_reasons +
+        # persistence_agent). The human pause on this estimate doubles as approval of
+        # the no-undo write.
+        if get_settings().supervisor_persistence_enabled:
+            update["persist_requested"] = True
         return update
 
     return _traced_agent("coherence_validator", coherence_validator)
@@ -405,6 +571,8 @@ def make_coherence_validator() -> NodeFn:
 __all__ = [
     "make_budget_searcher",
     "make_coherence_validator",
+    "make_competitive_estimate_generator",
     "make_estimate_generator",
     "make_requirements_extractor",
+    "persistence_agent",
 ]
