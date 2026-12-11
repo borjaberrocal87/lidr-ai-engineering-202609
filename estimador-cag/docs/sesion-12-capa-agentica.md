@@ -15,7 +15,7 @@ Implementación de la spec
 | Settings del agente | `agent_*` en `app/config.py` |
 | Endpoint | `POST /api/v1/agent/estimate/from-transcript` (`app/api/agent_estimation.py`) |
 | Script CLI | `scripts/run_agent_s12.py` |
-| UI de trazas | `cliente-web/` → `/agent-estimations/new` |
+| UI de trazas | `business-backend/` → `/agent-estimations/new` |
 | Material del ejercicio | `examples/session-12/` |
 | Tests | `tests/test_agent_tools.py`, `tests/test_agent_runner.py`, `tests/test_agent_endpoint.py` |
 

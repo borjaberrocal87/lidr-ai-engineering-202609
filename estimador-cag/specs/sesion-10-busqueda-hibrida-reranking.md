@@ -159,7 +159,7 @@ retrieval por etapas, corpus de presupuestos y corpus task-level ingeridos, test
 - Routing multi-índice o búsqueda en varios stores.
 - Filtros de metadata nuevos (tecnología, escala, país…). Los filtros de sector/año/tipo ya existen
   y se reutilizan.
-- Cambios en la UI, en `cliente-web` o en el wizard de estimación.
+- Cambios en la UI, en `business-backend` o en el wizard de estimación.
 - Fine-tuning del cross-encoder, comparativa de varios modelos de reranking o embeddings.
 - Métricas formales más allá de precisión@5 y latencia (NDCG, MRR, recall@k completo).
 - Cambios en el corpus o re-ingesta masiva. La migración calcula `content_tsv` sobre las filas
@@ -1522,7 +1522,7 @@ curl -s -X PUT http://localhost:8000/api/v1/config/retrieval \
 ```
 
 > **El endpoint de configuración no es UI.** Solo expone el store de overrides. No se toca
-> `cliente-web` ni Streamlit; el ejercicio no requiere cambios de interfaz.
+> `business-backend` ni Streamlit; el ejercicio no requiere cambios de interfaz.
 
 ### Paso 5 — Golden set y medición
 
@@ -1839,7 +1839,7 @@ El ejercicio está completo cuando:
 - [ ] El documento de resultados incluye la tabla, el desglose por consulta y las conclusiones.
 - [ ] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .` y
       `uv run mypy app frontend` pasan.
-- [ ] No hay cambios en `cliente-web`, Streamlit ni en los contratos existentes de la Sesión 09.
+- [ ] No hay cambios en `business-backend`, Streamlit ni en los contratos existentes de la Sesión 09.
 
 ## Checklist de verificación
 
@@ -1857,7 +1857,7 @@ El ejercicio está completo cuando:
 - [ ] La latencia se mide con warm-up descartado y varias ejecuciones.
 - [ ] La precisión@5 se calcula por `budget_id`, no por `chunk_id`.
 - [ ] El documento final cita la latencia real medida y no números inventados.
-- [ ] `git diff --stat` no muestra cambios en `cliente-web/` ni en `frontend/`.
+- [ ] `git diff --stat` no muestra cambios en `business-backend/` ni en `frontend/`.
 
 ## Troubleshooting
 
@@ -1976,5 +1976,5 @@ híbrida porque mola”, va de **medir si compensa**.
 
 **Qué NO hay que hacer.** No implementes el cross-encoder desde cero, no hagas fine-tuning, no
 cambies la reformulación de queries de la Sesión 09, no añadas routing multi-índice ni filtros de
-metadata nuevos. No toques la UI ni `cliente-web`. No inventes números de latencia ni de precisión:
+metadata nuevos. No toques la UI ni `business-backend`. No inventes números de latencia ni de precisión:
 la tabla tiene que salir del script contra tu corpus.

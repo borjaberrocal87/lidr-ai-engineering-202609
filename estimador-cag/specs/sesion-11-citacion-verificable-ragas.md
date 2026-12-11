@@ -184,7 +184,7 @@ plan de consulta, vigencia, reranking, estructura sin horas y consenso de horas 
 - Cambios en retrieval, reranking, multifuente, enrutado, plan de consulta o vigencia.
 - Cambios en el corpus o re-ingesta masiva.
 - Un modelo de estimación nuevo, un endpoint nuevo o una migración Alembic.
-- Cambios en la UI, en `cliente-web/` o en el wizard.
+- Cambios en la UI, en `business-backend/` o en el wizard.
 - Fine-tuning del juez, comparación de modelos de RAGAS o métricas adicionales.
 - Cambiar el contrato HTTP de forma incompatible: `sources` y `has_match` siguen existiendo.
 - Copiar literalmente el repo de referencia. La spec adapta nombres, rutas y contratos a este repo.

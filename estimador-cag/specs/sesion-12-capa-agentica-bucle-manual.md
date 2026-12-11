@@ -114,7 +114,7 @@ script CLI. La traza de ejemplo de la referencia no se copia: el entregable es l
 - `app/foundation/guardrails/` — la *idea* de los guardrails de S4; `validate_estimate` es una
   función pura nueva, no un import de los existentes (estos operan sobre `GroundedEstimate`, un
   contrato distinto).
-- `cliente-web/src/routes/ragEstimations.js` + `views/rag-estimations/` — patrón de rutas EJS y
+- `business-backend/src/routes/ragEstimations.js` + `views/rag-estimations/` — patrón de rutas EJS y
   vistas por pasos que replica la vista de trazas del agente.
 - `tests/test_hybrid_retrieval.py`, `tests/test_rag_stages.py` — estilo de tests con dobles, sin
   Postgres ni red.
@@ -166,7 +166,7 @@ script CLI. La traza de ejemplo de la referencia no se copia: el entregable es l
 - `POST /api/v1/agent/estimate/from-transcript` en `app/api/agent_estimation.py`.
 - Script CLI `scripts/run_agent_s12.py` con modo `--stub` offline.
 - Stub propio de depuración `examples/session-12/offline_budget_stub.py`.
-- UI en `cliente-web/`: formulario de transcripción, ejecución, timeline de trazas paso a paso y
+- UI en `business-backend/`: formulario de transcripción, ejecución, timeline de trazas paso a paso y
   descarga de la traza en `.txt`.
 - Tests con dobles del cliente y del backend, sin red ni Postgres.
 - Documento de resultados `docs/sesion-12-capa-agentica.md` con la traza real de la ejecución sobre
@@ -399,7 +399,7 @@ El resto del sistema no se entera: `boss`, `critic` y el pipeline RAG siguen igu
 
 ### Paso 6 — UI
 
-En `cliente-web/`, replicando el patrón de `rag-estimations`:
+En `business-backend/`, replicando el patrón de `rag-estimations`:
 
 - `src/agentEstimationClient.js` — cliente del endpoint (mismo estilo que
   `ragEstimationClient.js`).
@@ -463,7 +463,7 @@ esa es la prueba de que la inyección del backend está bien hecha.
 - `scripts/run_agent_s12.py`.
 - `examples/session-12/`: las dos transcripciones y el esqueleto tomados de la referencia,
   `offline_budget_stub.py` propio y `trace_complex.txt` con la traza de la ejecución de entrega.
-- UI en `cliente-web/` (ruta, cliente, vistas, descarga de traza).
+- UI en `business-backend/` (ruta, cliente, vistas, descarga de traza).
 - `tests/test_agent_tools.py`, `tests/test_agent_runner.py`, `tests/test_agent_endpoint.py`.
 - `docs/sesion-12-capa-agentica.md` con la evidencia real.
 

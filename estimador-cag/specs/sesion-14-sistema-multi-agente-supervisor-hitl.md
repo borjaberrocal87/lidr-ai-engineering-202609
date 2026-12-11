@@ -46,7 +46,7 @@ Al terminar tendrás:
   `GET /api/v1/supervisor/estimations/{estimation_id}/state` (recupera el snapshot de una pausa
   antigua). El contrato hacia el backend de negocio no cambia: transcripción dentro, estimación con su
   `status` fuera; lo único nuevo que el cliente debe entender es que una ejecución puede pausarse.
-- Un script CLI (`scripts/run_supervisor_s14.py`), una UI en `cliente-web/` con la bandeja de revisión
+- Un script CLI (`scripts/run_supervisor_s14.py`), una UI en `business-backend/` con la bandeja de revisión
   (aprobar / ajustar / rechazar) y `docs/sesion-14-sistema-multi-agente.md` con la traza real de una
   ejecución que pasa por la pausa y se reanuda.
 
@@ -196,7 +196,7 @@ y el documento con **nuestra** traza real.
   pinta y descarga; el supervisor tiene el suyo con la misma filosofía.
 - `examples/session-12/offline_budget_stub.py` — el stub offline de recuperación: el modo `--stub`
   del script lo reutiliza.
-- `cliente-web/src/graphEstimationClient.js` + `routes/graphEstimations.js` + `views/
+- `business-backend/src/graphEstimationClient.js` + `routes/graphEstimations.js` + `views/
   graph-estimations/` — patrón exacto que replica la UI del supervisor, **ampliado** con la bandeja
   de revisión (el flujo resume que no existía en S13).
 
@@ -264,14 +264,14 @@ y el documento con **nuestra** traza real.
   pendiente, `run_text` renderizado en servidor.
 - Script CLI `scripts/run_supervisor_s14.py` con `--transcript`, `--estimation-id`, `--memory`,
   `--stub`, `--resume`, `--decision`, `--violate` y `--out`.
-- UI en `cliente-web/`: `src/supervisorEstimationClient.js`, `src/routes/supervisorEstimations.js`,
+- UI en `business-backend/`: `src/supervisorEstimationClient.js`, `src/routes/supervisorEstimations.js`,
   `views/supervisor-estimations/` con `new.ejs`, `show.ejs`, `_routing_trace.ejs`,
   `_audit_trail.ejs`, `_awaiting_review.ejs` (aprobar / ajustar / rechazar) y `_estimate.ejs`, enlace
   en el header y descarga del `run_text` en `.txt`.
 - Tests planos: `tests/test_supervisor_state.py`, `tests/test_supervisor_privilege.py`,
   `tests/test_supervisor_routing.py`, `tests/test_supervisor_agents.py`,
   `tests/test_supervisor_gate.py`, `tests/test_supervisor_graph.py`,
-  `tests/test_supervisor_endpoint.py` (+ `test/supervisorEstimations.test.js` en `cliente-web`).
+  `tests/test_supervisor_endpoint.py` (+ `test/supervisorEstimations.test.js` en `business-backend`).
 - `examples/session-14/` con `sample_transcript_edge_case.txt`, `sample_transcript_happy_path.txt` y
   la traza de entrega `trace_edge_case.txt`.
 - `docs/sesion-14-sistema-multi-agente.md` con la ejecución real (pausa + reanudación) y la
@@ -794,7 +794,7 @@ real) sobre el **edge case**, pausando y reanudando con `--resume`, y su traza s
 
 ### Paso 10 — UI
 
-En `cliente-web/`, replicando el patrón de `graph-estimations` de S13 y ampliándolo con la bandeja
+En `business-backend/`, replicando el patrón de `graph-estimations` de S13 y ampliándolo con la bandeja
 de revisión:
 
 - `src/supervisorEstimationClient.js` — `HttpSupervisorEstimationClient` con el estilo de
@@ -852,7 +852,7 @@ Planos, con dobles, sin red ni Postgres:
   `app.state.supervisor_graph` a `None` → 503; grafo falso → 200 con `status`, `routing_history`,
   `run_text`; pausa → `status = "awaiting_human_review"` con `pending_review`; resume sin pausa →
   409; resume con pausa → 200 y terminado.
-- `cliente-web/test/supervisorEstimations.test.js` — node:test + supertest contra `createApp` con un
+- `business-backend/test/supervisorEstimations.test.js` — node:test + supertest contra `createApp` con un
   `fakeClient()`: GET del formulario, transcripción corta → re-render con error, ejecución con
   pausa → show con la bandeja y el formulario de decisión, resume → show completado, botón de
   descarga.
@@ -889,7 +889,7 @@ está bien hecha (ni el supervisor ni los agentes importan `app.dependencies`; e
 - `scripts/run_supervisor_s14.py`.
 - `examples/session-14/` con las dos transcripciones y `trace_edge_case.txt` con la traza de la
   ejecución de entrega (pausa + reanudación).
-- UI en `cliente-web/` (cliente, rutas, vistas con bandeja de revisión, header, descarga) y su test.
+- UI en `business-backend/` (cliente, rutas, vistas con bandeja de revisión, header, descarga) y su test.
 - `tests/test_supervisor_*.py` (state, privilege, routing, agents, gate, graph, endpoint).
 - `docs/sesion-14-sistema-multi-agente.md` con la evidencia real.
 
@@ -914,7 +914,7 @@ Con `sample_transcript_edge_case.txt`, camino real (Postgres + retrieval), en or
 - [ ] Existe una **traza completa** de una ejecución que pasa por la pausa y se reanuda, guardada en
       `examples/session-14/trace_edge_case.txt` y reproducida en el doc.
 - [ ] `uv run pytest`, `ruff` y `mypy` en verde, incluido `tests/test_layering.py` sin cambios; y
-      `npm test` en `cliente-web` en verde.
+      `npm test` en `business-backend` en verde.
 
 ## Checklist de verificación
 

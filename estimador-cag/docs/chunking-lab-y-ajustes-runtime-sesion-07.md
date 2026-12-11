@@ -140,7 +140,7 @@ El informe con las estrategias gratuitas está versionado en
 `app/generation/rag/COMPARISON_REPORT.md`. El corpus vive en
 `data/budgets_sample.json` (17 presupuestos, 60 componentes) y las queries de
 ejemplo en `data/test_queries.json`. El cliente Node mantiene una
-copia en `cliente-web/data/`; un test comprueba que ambas copias son idénticas.
+copia en `business-backend/data/`; un test comprueba que ambas copias son idénticas.
 
 ### 1.5 UI: `/chunking-lab`
 
@@ -279,7 +279,7 @@ Tests nuevos relevantes:
 ### Cliente Node
 
 ```bash
-cd cliente-web
+cd business-backend
 npm test
 npm run build:css
 ```

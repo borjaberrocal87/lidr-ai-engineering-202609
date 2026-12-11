@@ -249,7 +249,7 @@ data/seed/                   corpus (budgets/, transcripts/, presupuestos_extra.
 scripts/                     demo_cleaning_s06, demo_pii_s06, preflight_s06
 ```
 
-La pantalla **/ingestion** del cliente de negocio (`cliente-web/`) consume estos
+La pantalla **/ingestion** del cliente de negocio (`business-backend/`) consume estos
 endpoints (catálogo, lanzar ingesta y estado de jobs) sin persistir nada: la API
 Python es la dueña de los jobs.
 

@@ -49,10 +49,10 @@ enunciado.
 - **Frontend / presentación**
   - `frontend/streamlit_app.py` — UI conversacional Streamlit; consume la API por HTTP a través de
     `frontend/client.py`, sin importar `app.*`.
-  - `cliente-web/` — cliente de negocio Node/Express + EJS + Tailwind + Postgres. Tiene vistas de
+  - `business-backend/` — cliente de negocio Node/Express + EJS + Tailwind + Postgres. Tiene vistas de
     estimación, ingesta, Chunking Lab y ajustes. Es la capa que un cliente de negocio usaría.
 - **Backend de negocio**
-  - `cliente-web/src/` — servidor Express, rutas y clientes HTTP contra la API. Persiste sus propias
+  - `business-backend/src/` — servidor Express, rutas y clientes HTTP contra la API. Persiste sus propias
     estimaciones y runs en la base `estimator_web` (Postgres distinto del vectorial).
 - **Servicio IA — FastAPI**
   - `app/main.py` — registra los routers con prefijo `/api/v1`; `GET /health` expone estado y
@@ -163,7 +163,7 @@ enunciado.
 - Reranking, filtros de metadata implementados, búsqueda híbrida o un retriever nuevo.
 - Módulo de generación, prompts de augmentation, citas o validación de la estimación.
 - Endpoints nuevos o cambios en `/search`, `/embeddings/ingest` o `/embeddings/compare`.
-- Cambios en `app/`, `frontend/`, `cliente-web/`, tests o migraciones.
+- Cambios en `app/`, `frontend/`, `business-backend/`, tests o migraciones.
 - Tuning de HNSW, `ef_search`, `halfvec`, Postgres o embeddings.
 - Métricas formales de retrieval (`recall@k`, NDCG) o evaluación con LLM juez.
 - Copiar el diagrama RAG canónico de un blog o de un proveedor. La propuesta debe salir del trace.

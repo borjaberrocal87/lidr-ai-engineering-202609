@@ -75,7 +75,7 @@ Piezas relevantes que se reutilizan o extienden (todas ya en `main`):
 
 - `uv.lock` actualizado y commiteado: el `Dockerfile` construye con `uv sync --frozen`.
 
-> **No se añade un servicio `postgres` nuevo.** El enunciado original proponía uno; este repo ya tiene `vector-db` con pgvector desde la Sesión 06 y una base de negocio distinta (`postgres`) para `cliente-web`. Mezclar ambas sería un error de aislamiento. La decisión se documenta en la sección de la Sesión 08 del README.
+> **No se añade un servicio `postgres` nuevo.** El enunciado original proponía uno; este repo ya tiene `vector-db` con pgvector desde la Sesión 06 y una base de negocio distinta (`postgres`) para `business-backend`. Mezclar ambas sería un error de aislamiento. La decisión se documenta en la sección de la Sesión 08 del README.
 
 ## Lo que entra y lo que no entra
 
@@ -98,7 +98,7 @@ Piezas relevantes que se reutilizan o extienden (todas ya en `main`):
 - Búsqueda híbrida (full-text search + vector). Se construye en directo sobre este código.
 - Tuning de parámetros (`shared_buffers`, `maintenance_work_mem`, `ef_search`). Todo con defaults.
 - Comparativa de modelos de embeddings, Matryoshka persistido o re-embedding masivo.
-- Cambios en la UI, en `cliente-web` o en el endpoint `/embeddings/compare`.
+- Cambios en la UI, en `business-backend` o en el endpoint `/embeddings/compare`.
 - Métricas formales de retrieval (`recall@k`, NDCG) y tests de integración con una base de datos viva.
 
 ## Datos para el ejercicio
@@ -1556,4 +1556,4 @@ El ejercicio está completo cuando:
 
 **`Vector(1536)` no es configuración.** Es la dimensionalidad de `text-embedding-3-small`. Cambiar de modelo o de dimensión (Matryoshka, `text-embedding-3-large`, un endpoint custom) implica re-embedear el corpus entero y migrar la columna. Por eso no se lee de una variable de entorno: fingir que es dinámico sería mentir sobre el coste de cambiarlo. La comparativa Matryoshka del endpoint `/embeddings/compare` no se persiste.
 
-**Fuera de alcance.** Índices vectoriales (HNSW/IVFFlat), filtros por metadata, búsqueda híbrida, tuning de Postgres, métricas de retrieval, re-embedding masivo y cualquier cambio en la UI o en `cliente-web`. Todo eso es del directo. Este ejercicio **persiste y busca**; no optimiza.
+**Fuera de alcance.** Índices vectoriales (HNSW/IVFFlat), filtros por metadata, búsqueda híbrida, tuning de Postgres, métricas de retrieval, re-embedding masivo y cualquier cambio en la UI o en `business-backend`. Todo eso es del directo. Este ejercicio **persiste y busca**; no optimiza.

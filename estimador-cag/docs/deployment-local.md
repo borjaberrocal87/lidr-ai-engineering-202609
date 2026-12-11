@@ -18,8 +18,8 @@ compose **estricto**: el backend de negocio es el único punto de entrada públi
 
 | Servicio             | Imagen / build          | Puerto host (estricto) | Rol                            |
 | -------------------- | ----------------------- | ---------------------- | ------------------------------ |
-| `business-backend`   | `./cliente-web`         | **3000**               | Único punto de entrada público |
-| `ai-service`         | raíz, `target: runtime` | —                      | Servicio IA (FastAPI)          |
+| `business-backend`   | `./business-backend`         | **3000**               | Único punto de entrada público |
+| `ai-service`         | `./ai-service`, `target: runtime` | —              | Servicio IA (FastAPI)          |
 | `postgres`           | `postgres:16-alpine`    | —                      | BD relacional del negocio      |
 | `vector-db`          | `pgvector/pgvector:pg16`| —                      | BD vectorial del servicio IA   |
 | `redis`              | `redis/redis-stack`     | —                      | Cachés CAG (exacta + semántica)|
@@ -74,6 +74,10 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up
 
 ## Notas
 
+- Cada servicio es una carpeta autocontenida: el código del servicio IA vive en `ai-service/` (con su
+  `Dockerfile` y `pyproject.toml`) y el del backend de negocio en `business-backend/`. El `.env` es
+  único y compartido en la raíz del repo, y lo consumen tanto compose (interpolación) como el servicio
+  IA (lo resuelve un nivel por encima de su `BASE_DIR`).
 - El volumen del servicio vectorial conserva su clave histórica `estimator_postgres_data` aunque el
   servicio se llame ahora `vector-db`: renombrarlo crearía un volumen vacío.
 - Si `AI_SERVICE_TOKEN` queda vacío, el middleware se desactiva (con un warning al arranque): cómodo

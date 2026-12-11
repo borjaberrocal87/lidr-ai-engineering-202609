@@ -12,7 +12,7 @@ del `X-API-Key` por router de la Sesión 9. Eso vale para desarrollar; no es des
 Esta sesión endurece la frontera. No se containeriza desde cero (ya estaba): se pasa del compose de
 desarrollo al **compose estricto** que irá a cloud, con tres propiedades que hoy no existen:
 
-1. **Un único punto de entrada público**: el backend de negocio (`cliente-web`, renombrado a
+1. **Un único punto de entrada público**: el backend de negocio (`business-backend`, renombrado a
    `business-backend`) publica el 3000 y nada más. El servicio IA y las bases de datos **no llevan
    `ports:`** — solo son alcanzables por nombre de servicio dentro de la red interna de compose.
 2. **Autenticación servicio-a-servicio**: un `X-Service-Token` compartido protege toda la superficie del
@@ -36,7 +36,7 @@ Al terminar tendrás:
   depuración (8000 de la API, 8501 de la UI Streamlit, 5432/5433 de las BDs, 6379/8001 de Redis), bind
   mounts del código y hot reload. El estricto es el entregable; el override es una comodidad local.
 - El middleware `X-Service-Token` en el servicio IA (capa 1) conviviendo con el `X-API-Key` por router de
-  S9 (capa 2: qué puede hacer quien ya entró), y todos los clientes HTTP de `cliente-web` enviándolo.
+  S9 (capa 2: qué puede hacer quien ya entró), y todos los clientes HTTP de `business-backend` enviándolo.
 - Un `GET /health` en el backend de negocio (liveness barato que no toca el servicio IA), para que compose
   pueda marcarlo healthy.
 - El `.env.example` con la sección de la Sesión 15: `AI_SERVICE_TOKEN`, credenciales de las dos bases, y
@@ -63,13 +63,16 @@ copian. Todo lo que sigue se diseña sobre los contratos y convenciones de este 
 
 **Decisiones estructurales propias:**
 
-- **Rename de servicios compose, no de carpetas.** `api` → `ai-service`, `cliente-web` →
-  `business-backend`, `estimator-postgres` → `vector-db`. `postgres`, `redis` y `ui` mantienen su nombre
-  (el enunciado no les da otro y `postgres` ya ES el nombre que el enunciado usa para la relacional). Las
-  **carpetas del repo no se mueven**: el Dockerfile del servicio IA sigue en la raíz (`./` con `target:
-  runtime`) y el del backend de negocio sigue en `cliente-web/Dockerfile`. Renombrar carpetas rompería
-  imports, tests y el histórico de git para ganar un nombre bonito. El rename es de **servicio DNS dentro
-  de compose**, que es lo único que el enunciado necesita (`AI_SERVICE_URL: http://ai-service:8000`).
+- **Rename de servicios Y de carpetas: cada servicio es una carpeta autocontenida.** `api` →
+  `ai-service`, `cliente-web` → `business-backend`, `estimator-postgres` → `vector-db`. `postgres`,
+  `redis` y `ui` mantienen su nombre (el enunciado no les da otro y `postgres` ya ES el nombre que el
+  enunciado usa para la relacional). Para que carpeta y servicio sean coherentes, **el proyecto Python
+  entero se mueve a `ai-service/`** (el Dockerfile del servicio IA pasa a `ai-service/Dockerfile` con
+  build context `./ai-service`) y **`cliente-web/` se renombra a `business-backend/`**. El `.env` sigue
+  siendo único y compartido en la raíz del repo (compose lo interpola y el servicio IA lo lee desde ahí),
+  así que `app/config.py` resuelve el `.env` un nivel por encima de `BASE_DIR`. El rename es de **servicio
+  DNS dentro de compose** (`AI_SERVICE_URL: http://ai-service:8000`) y de **estructura de carpetas** que
+  lo refleja.
 - **La identidad del proyecto se mantiene: `estimador-cag`.** El directorio, el título del README y el
   `LOGFIRE_SERVICE_NAME` siguen igual; los `container_name` conservan el prefijo (`estimador-cag-ai-service`,
   `estimador-cag-business-backend`, `estimador-cag-vector-db`). La nomenclatura de la academia nombra
@@ -90,7 +93,7 @@ copian. Todo lo que sigue se diseña sobre los contratos y convenciones de este 
 - **La UI Streamlit (`ui`) se muda al override de desarrollo.** El enunciado dice que el backend de
   negocio es el único punto de entrada público; la UI de la S3 es un segundo frontend host-facing que no
   cabe en esa frase. En el compose estricto desaparece (no se levanta); en el `docker-compose.dev.yml`
-  vuelve con su 8501, porque seguir depurándola en local es legítimo. El wizard de `cliente-web` es la UI
+  vuelve con su 8501, porque seguir depurándola en local es legítimo. El wizard de `business-backend` es la UI
   de cara al mundo.
 - **`X-Service-Token` como capa 1, `X-API-Key` como capa 2.** El enunciado pide un token de servicio; el
   repo ya tiene API keys por router desde la S9. No se sustituyen: el token contesta "**quién** eres"
@@ -107,13 +110,13 @@ copian. Todo lo que sigue se diseña sobre los contratos y convenciones de este 
   cadena entera funciona la hace la comprobación 4 del documento de despliegue, no el healthcheck.
 - **Variables de entorno: nombres nuestros.** El enunciado propone `LLM_API_KEY`, `AI_SERVICE_URL`,
   `AI_SERVICE_PORT`; el repo ya tiene `OPEN_AI_KEY` / `ANTHROPIC_API_KEY` (S2) y `ESTIMATOR_API_BASE_URL`
-  (S3, la variable que `cliente-web/src/config.js` lee). No se renombran: se añade solo lo nuevo
+  (S3, la variable que `business-backend/src/config.js` lee). No se renombran: se añade solo lo nuevo
   (`AI_SERVICE_TOKEN`, `POSTGRES_*`, `VECTOR_DB_*`) y el valor de `ESTIMATOR_API_BASE_URL` pasa a
   `http://ai-service:8000` dentro del compose. Menos rotura, misma semántica.
-- **Los Dockerfiles no se tocan** salvo necesidad puntual: el de la raíz (multi-stage con uv, usuario no
-  root, ya cumple el patrón del enunciado mejor que el ejemplo del propio enunciado) y el de
-  `cliente-web/` (node:22-alpine, `npm ci --omit=dev`). Esta sesión es de **orquestación**, no de
-  imágenes.
+- **Los Dockerfiles no se tocan** salvo necesidad puntual: el de `ai-service/` (multi-stage con uv,
+  usuario no root, ya cumple el patrón del enunciado mejor que el ejemplo del propio enunciado) y el de
+  `business-backend/` (node:22-alpine, `npm ci --omit=dev`). Esta sesión es de **orquestación** y
+  **estructura de carpetas**, no de imágenes.
 - **El perfil `test` sigue en el compose estricto.** No publica puertos y no arranca con `up`; es la vía
   de `docker compose run --rm test` para CI. Moverlo al override lo escondería del pipeline.
 
@@ -132,15 +135,15 @@ actualización documental masiva (la referencia no tiene ni la mitad de históri
 
 - `docker-compose.yml` — la base entera: servicios, healthchecks, `depends_on`, el `command` con `alembic
   upgrade head` del servicio IA, los volúmenes. Se edita encima; no se reescribe desde cero.
-- `Dockerfile` (raíz) y `cliente-web/Dockerfile` — intactos. Ya son contenedores autocontenidos con
+- `ai-service/Dockerfile` y `business-backend/Dockerfile` — intactos. Ya son contenedores autocontenidos con
   usuario no root y dependencias cacheadas por capas.
 - `app/main.py` — el endpoint `/health` (S2) y el patrón de middleware `@app.middleware("http")` del
   `request_context` (ahí se registra el nuevo, junto al comentario de ordenación de Logfire).
 - `app/api/security.py` — el patrón `_check_key` con `secrets.compare_digest` y la postura de secretos de
   S9; el middleware del token replica la disciplina.
-- `cliente-web/src/config.js` — el punto único donde se leen las variables de entorno del proceso; aquí
+- `business-backend/src/config.js` — el punto único donde se leen las variables de entorno del proceso; aquí
   entra `AI_SERVICE_TOKEN`.
-- `cliente-web/src/*Client.js` — los ocho clientes HTTP contra el servicio IA (`estimatorClient`,
+- `business-backend/src/*Client.js` — los ocho clientes HTTP contra el servicio IA (`estimatorClient`,
   `ragEstimationClient`, `agentEstimationClient`, `graphEstimationClient`, `supervisorEstimationClient`,
   `ingestionClient`, `corpusIndexClient`, `embeddingsClient`): todos reciben la cabecera nueva por el mismo
   helper.
@@ -157,7 +160,7 @@ actualización documental masiva (la referencia no tiene ni la mitad de históri
   uv run ruff check .
   uv run ruff format --check .
   uv run mypy app frontend
-  cd cliente-web && npm test
+  cd business-backend && npm test
   ```
 
 - Docker y Docker Compose instalados:
@@ -183,7 +186,7 @@ actualización documental masiva (la referencia no tiene ni la mitad de históri
 - `.env` local con `OPEN_AI_KEY` (o el proveedor que uses) relleno. El token de servicio se genera en el
   Paso 4 con `openssl rand -hex 32`.
 
-- **Sin dependencias nuevas**: ni en `pyproject.toml` ni en `cliente-web/package.json`. El middleware usa
+- **Sin dependencias nuevas**: ni en `pyproject.toml` ni en `business-backend/package.json`. El middleware usa
   la stdlib (`secrets`) y lo que FastAPI ya trae.
 
 ## Lo que entra y lo que no entra
@@ -203,14 +206,14 @@ actualización documental masiva (la referencia no tiene ni la mitad de históri
   `app/main.py` junto al `request_context`): compara con `secrets.compare_digest`, responde 401 con JSON,
   exime `/health`, `/docs`, `/redoc` y `/openapi.json`, y queda desactivado (con warning al arranque) si
   el setting está vacío.
-- `cliente-web`: `GET /health` en Express (liveness puro), lectura de `AI_SERVICE_TOKEN` en `config.js`,
+- `business-backend`: `GET /health` en Express (liveness puro), lectura de `AI_SERVICE_TOKEN` en `config.js`,
   y un helper compartido de cabeceras que todos los clientes HTTP usan para enviar `X-Service-Token`.
 - `.env.example`: sección "Sesión 15" con `AI_SERVICE_TOKEN=change-me`, `POSTGRES_USER` /
   `POSTGRES_PASSWORD` / `POSTGRES_DB`, `VECTOR_DB_USER` / `VECTOR_DB_PASSWORD` / `VECTOR_DB_NAME`, y las
   URLs internas documentadas (`ESTIMATOR_API_BASE_URL=http://ai-service:8000` dentro de compose).
 - `docs/deployment-local.md`: comando de arranque y las cinco comprobaciones del enunciado, adaptadas.
 - Tests: `tests/test_service_token.py` (middleware: sin token ⇒ 401, token malo ⇒ 401, token bueno ⇒ 200,
-  exentos accesibles sin token, setting vacío ⇒ desactivado) y `cliente-web/test/serviceToken.test.js`
+  exentos accesibles sin token, setting vacío ⇒ desactivado) y `business-backend/test/serviceToken.test.js`
   (los clientes envían la cabecera).
 - **Paso 7 entero**: actualización de documentación y docstrings a la nomenclatura nueva (inventario
   abajo).
@@ -221,8 +224,8 @@ actualización documental masiva (la referencia no tiene ni la mitad de históri
   secreto gestionado. Es el directo. Aquí el compose estricto es "cloud-ready", nada más.
 - **Qdrant, Chroma ni un tercer Postgres**: la BBDD vectorial sigue siendo pgvector en su contenedor
   propio. Tampoco se fusionan `postgres` y `vector-db` en uno.
-- **Renombrar carpetas del repo, el directorio `estimador-cag/`, el título del README ni
-  `LOGFIRE_SERVICE_NAME`**: el rename es de servicios compose/DNS.
+- **Renombrar el directorio `estimador-cag/`, el título del README ni `LOGFIRE_SERVICE_NAME`**: la
+  identidad del producto se mantiene; solo se reorganizan las carpetas de los servicios.
 - **Renombrar volúmenes**: `postgres_data` y `estimator_postgres_data` se conservan con su clave
   histórica. `docker compose down -v` pierde el corpus; eso se documenta como lo que es.
 - **Cambios de lógica de negocio**: ni RAG, ni grafos, ni wizard, ni corpus, ni migraciones Alembic
@@ -286,7 +289,7 @@ Reescribe `docker-compose.yml` sobre el existente. La topología y la frontera:
 
 Los cambios, servicio a servicio:
 
-- **`business-backend`** (antes `cliente-web`): `build: ./cliente-web` (la carpeta no se mueve),
+- **`business-backend`** (antes `cliente-web`): `build: ./business-backend`,
   `ports: ["${WEB_PORT:-3000}:3000"]` — el único `ports:` del fichero —, `DATABASE_URL:
   postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}`,
   `ESTIMATOR_API_BASE_URL: http://ai-service:8000`, `AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}` y el resto
@@ -303,7 +306,7 @@ Los cambios, servicio a servicio:
     start_period: 15s
   ```
 
-- **`ai-service`** (antes `api`): mismo `build` (raíz, `target: runtime`), mismo `command` con
+- **`ai-service`** (antes `api`): mismo `build` (`./ai-service`, `target: runtime`), mismo `command` con
   `alembic upgrade head && uvicorn ...`, `env_file: .env` y las dos sobreescrituras de entorno que ya
   tenía, con el host nuevo: `REDIS_URL: redis://redis:6379` y `DATABASE_URL:
   postgresql+psycopg://${VECTOR_DB_USER}:${VECTOR_DB_PASSWORD}@vector-db:5432/${VECTOR_DB_NAME}`.
@@ -355,7 +358,7 @@ Verifica con `docker compose config` que interpola sin errores antes de levantar
 
 ### Paso 2 — `/health` del backend de negocio
 
-En `cliente-web/src/app.js` (o donde se monten las rutas de la app Express), una ruta `GET /health` que
+En `business-backend/src/app.js` (o donde se monten las rutas de la app Express), una ruta `GET /health` que
 devuelva `{"status": "ok"}`. Nada más: sin tocar Postgres, sin tocar el servicio IA, sin auth. Es
 liveness para el healthcheck de compose del Paso 1; la cadena entera la verifica la comprobación 4 del
 documento de despliegue. Mismo criterio que el `/health` del servicio IA desde la S2: barato y sin LLM.
@@ -378,10 +381,10 @@ documento de despliegue. Mismo criterio que el `/health` del servicio IA desde l
 services:
   business-backend:
     volumes:
-      - ./cliente-web/src:/app/src
-      - ./cliente-web/views:/app/views
-      - ./cliente-web/public:/app/public
-      - ./cliente-web/migrations:/app/migrations
+      - ./business-backend/src:/app/src
+      - ./business-backend/views:/app/views
+      - ./business-backend/public:/app/public
+      - ./business-backend/migrations:/app/migrations
     command: ["node", "--watch", "src/server.js"]
 
   ai-service:
@@ -390,13 +393,13 @@ services:
       # verifica que este puerto NO existe en el compose estricto.
       - "8000:8000"
     volumes:
-      - ./app:/app/app
-      - ./frontend:/app/frontend
-      - ./tests:/app/tests
-      - ./data:/app/data
-      - ./scripts:/app/scripts
-      - ./alembic:/app/alembic
-      - ./alembic.ini:/app/alembic.ini
+      - ./ai-service/app:/app/app
+      - ./ai-service/frontend:/app/frontend
+      - ./ai-service/tests:/app/tests
+      - ./ai-service/data:/app/data
+      - ./ai-service/scripts:/app/scripts
+      - ./ai-service/alembic:/app/alembic
+      - ./ai-service/alembic.ini:/app/alembic.ini
     command:
       ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]
 
@@ -404,7 +407,7 @@ services:
     # La UI Streamlit vive SOLO aquí: el backend de negocio es el único punto
     # de entrada público del compose estricto.
     build:
-      context: .
+      context: ./ai-service
       target: runtime
     image: estimador-cag:latest
     env_file:
@@ -494,11 +497,11 @@ hint="set AI_SERVICE_TOKEN in production")`. Un despliegue sin token debe ser ru
 
 Detalle deliberado: se usa `secrets.compare_digest`, no `==`, por la misma razón que en `_check_key` —
 comparación en tiempo constante. Y el 401 devuelve `JSONResponse` con la misma forma de `detail` que
-FastAPI usa en las excepciones, para que `readDetail` de `cliente-web` lo parsee sin cambios.
+FastAPI usa en las excepciones, para que `readDetail` de `business-backend` lo parsee sin cambios.
 
 ### Paso 5 — El backend de negocio envía el token
 
-En `cliente-web/src/config.js`:
+En `business-backend/src/config.js`:
 
 ```js
 export function createConfig(env = process.env) {
@@ -510,7 +513,7 @@ export function createConfig(env = process.env) {
 }
 ```
 
-Y un helper compartido — `cliente-web/src/apiHeaders.js` — que todos los clientes usan:
+Y un helper compartido — `business-backend/src/apiHeaders.js` — que todos los clientes usan:
 
 ```js
 // Cabeceras comunes de toda llamada al servicio IA. El token de servicio es
@@ -590,8 +593,8 @@ Categorías, con el inventario real del repo:
      `sesion-13-grafo-langgraph`, `sesion-14-sistema-multi-agente`,
      `chunking-lab-y-ajustes-runtime-sesion-07`, `persistencia-pgvector-busqueda-semantica-sesion-08`,
      `evals-golden-dataset`, `patron-actor-critic-boss`.
-   - `cliente-web/README.md`, `examples/session-12/README.md`, `examples/session-13/README.md`,
-     `app/generation/rag/SANITY_CHECK.md`.
+   - `business-backend/README.md`, `ai-service/examples/session-12/README.md`,
+     `ai-service/examples/session-13/README.md`, `ai-service/app/generation/rag/SANITY_CHECK.md`.
    - `.env.example` (Paso 6, incluido).
 
 2. **Specs históricos** (`specs/sesion-2` … `sesion-14`, `proveedor-openai-compatible`): solo las líneas
@@ -613,7 +616,7 @@ Categorías, con el inventario real del repo:
      `test_sessions_models`, `test_query_plan`, `test_hybrid_retrieval`).
 
 La verificación del paso es un grep (está en el Checklist): ninguna aparición de `compose run --rm api`,
-`compose exec api`, `estimator-postgres` o `estimador-cag-cliente-web` fuera de los sitios declarados
+`compose exec api`, `estimator-postgres` o `estimador-cag-business-backend` fuera de los sitios declarados
 legítimos (la clave del volumen `estimator_postgres_data`, la explicación del rename en los docs de la
 S15 y la evidencia histórica embebida).
 
@@ -624,7 +627,7 @@ S15 y la evidencia histórica embebida).
   `/openapi.json` accesibles sin token; setting vacío ⇒ todo accesible sin cabecera. El test de "cabecera
   buena" usa un endpoint real barato (`/health` no vale — está exento; usa `/api/v1/context` o el que ya
   exista sin auth de capa 2).
-- `cliente-web/test/serviceToken.test.js` — con `fetch` stubbeado global: cada cliente HTTP construido
+- `business-backend/test/serviceToken.test.js` — con `fetch` stubbeado global: cada cliente HTTP construido
   con un token envía `X-Service-Token` en todas sus peticiones; construido sin token, no envía la
   cabecera (y no rompe).
 - Los tests existentes no se tocan: `pytest`, `ruff`, `mypy` y `npm test` en verde es requisito, y el
@@ -667,10 +670,10 @@ desarrollo, y una nota final: "el paso siguiente es el despliegue en cloud del d
   Streamlit).
 - `app/config.py` con `ai_service_token`; middleware en `app/api/security.py` + registro en
   `app/main.py` + warning de arranque sin token.
-- `cliente-web`: `GET /health`, `AI_SERVICE_TOKEN` en `config.js`, helper `buildApiHeaders` y los ocho
+- `business-backend`: `GET /health`, `AI_SERVICE_TOKEN` en `config.js`, helper `buildApiHeaders` y los ocho
   clientes enviando la cabecera.
 - `.env.example` con la sección de la Sesión 15 (sin valores reales).
-- `tests/test_service_token.py` y `cliente-web/test/serviceToken.test.js`.
+- `tests/test_service_token.py` y `business-backend/test/serviceToken.test.js`.
 - `docs/deployment-local.md` con el arranque y las cinco comprobaciones.
 - Documentación actualizada al rename (Paso 7): README, `arquitectura-actual.md`, `docs/*.md`,
   `specs/*.md`, READMEs de `examples/`, `SANITY_CHECK.md`, docstrings de `scripts/`, `app/` y `tests/`.
@@ -692,11 +695,11 @@ Con el `.env` relleno y desde la raíz del repo, en orden:
       siguiente.
 - [ ] `docker compose -f docker-compose.yml -f docker-compose.dev.yml up` publica 8000/8501/5432/5433/
       6379/8001 y la UI Streamlit vuelve a estar disponible.
-- [ ] `uv run pytest`, `ruff check .`, `ruff format --check .`, `uv run mypy app frontend` y `npm test`
-      en `cliente-web` en verde, sin tocar tests existentes.
+- [ ] Desde `ai-service/`, `uv run pytest`, `ruff check .`, `ruff format --check .` y `uv run mypy app
+      frontend` en verde; desde `business-backend/`, `npm test` en verde, sin tocar tests existentes.
 - [ ] El grep del Checklist no encuentra comandos muertos: ninguna aparición nueva de
-      `compose run --rm api`, `compose exec api`, `estimator-postgres` o `estimador-cag-cliente-web`
-      fuera de los sitios declarados legítimos.
+      `compose run --rm api`, `compose exec api`, `estimator-postgres` o `cliente-web` fuera de los
+      sitios declarados legítimos.
 - [ ] `docs/deployment-local.md` existe, con el arranque y las cinco comprobaciones pasadas de verdad
       (con sus salidas reales, no redactadas).
 
@@ -719,9 +722,9 @@ Con el `.env` relleno y desde la raíz del repo, en orden:
       `postgres` y `ai-service`; `ai-service` espera a `redis` y `vector-db`.
 - [ ] La actualización de docs no tocó evidencia histórica: las salidas embebidas de sesiones pasadas
       siguen mostrando los nombres de entonces; solo los comandos y la prosa referencial cambiaron.
-- [ ] `grep -rn "compose run --rm api\|compose exec api\|estimator-postgres\|estimador-cag-cliente-web"
-      README.md docs/ specs/ scripts/ app/ cliente-web/src examples/` solo devuelve hits legítimos: la
-      clave del volumen, la explicación del rename en docs de la S15 y evidencia embebida.
+- [ ] `grep -rn "compose run --rm api\|compose exec api\|estimator-postgres\|cliente-web" README.md docs/
+      specs/ ai-service/ business-backend/` solo devuelve hits legítimos: la clave del volumen, la
+      explicación del rename en docs de la S15 y evidencia embebida.
 - [ ] La rama es `feature/pre-session-15` y el PR apunta a `main`.
 
 ## Documentación de referencia
@@ -742,19 +745,20 @@ Con el `.env` relleno y desde la raíz del repo, en orden:
 ## Nota
 
 **Qué es nuestro (y por qué).** El repo de referencia llega a la S15 con un repo de dos carpetas
-(`ai-service/`, `business-backend/`) que reorganiza, un backend Rails y una aplanada de includes de
-compose. Aquí nada de eso encaja: el compose ya existe desde la S6 y arrancar desde la raíz no tiene la
-trampa del `include:` (que en la referencia creaba otro proyecto de compose si arrancabas desde una
-subcarpeta — aquí no hay subproyectos que incluir); el backend de negocio es Node/Express y su Dockerfile
-ya es autocontenido; y las carpetas no se mueven porque el rename que importa es el de **DNS de
-compose**, no el del árbol de ficheros. De la referencia se toman las ideas — el compose estricto como
-entregable con la frontera de puertos, el override de desarrollo como comodidad explícitamente
-señalada como "no es la referencia de producción", el token de servicio con `/health` exento y su aviso
-de `openssl rand -hex 32` — y se reescriben sobre los nombres, stacks y contratos de este repo. Las dos
-divergencias documentadas con el enunciado: `postgres` y `vector-db` siguen siendo dos contenedores
-(aquí mezclarlos desharía la decisión de aislamiento de la S6/S8), y el token vacío desactiva el
-middleware en vez de tumbar el servicio (la postura inversa de las API keys de S9 es deliberada: esas
-protegen superficies de dinero; este protege una frontera de red que en local no existe).
+(`ai-service/`, `business-backend/`) que reorganiza y un backend Rails. Aquí el backend de negocio es
+Node/Express (no Rails) y, en la primera versión de esta sesión, el rename fue solo de servicios compose
+sin mover carpetas. Se corrigió después: para que carpeta y servicio sean coherentes, el proyecto Python
+entero se mueve a `ai-service/` y `cliente-web/` se renombra a `business-backend/`. Lo único que no se
+copia de la referencia es su aplanada de `include:` de compose (aquí el compose ya existe desde la S6 y
+arranca desde la raíz sin subproyectos que incluir). De la referencia se toman las ideas — el compose
+estricto como entregable con la frontera de puertos, el override de desarrollo como comodidad
+explícitamente señalada como "no es la referencia de producción", el token de servicio con `/health`
+exento y su aviso de `openssl rand -hex 32` — y se reescriben sobre los nombres, stacks y contratos de
+este repo. Las dos divergencias documentadas con el enunciado: `postgres` y `vector-db` siguen siendo
+dos contenedores (aquí mezclarlos desharía la decisión de aislamiento de la S6/S8), y el token vacío
+desactiva el middleware en vez de tumbar el servicio (la postura inversa de las API keys de S9 es
+deliberada: esas protegen superficies de dinero; este protege una frontera de red que en local no
+existe).
 
 **Lo que NO hay que hacer.** No renombres el volumen `estimator_postgres_data` ni uses `docker compose
 down -v` "para limpiar": el corpus de embeddings está pagado y la comprobación 5 existe para demostrar

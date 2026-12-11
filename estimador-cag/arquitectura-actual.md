@@ -15,12 +15,12 @@ chunks recuperados.
 flowchart TB
     subgraph FE["① Frontend / presentación"]
         Streamlit["frontend/streamlit_app.py<br/>UI conversacional Streamlit"]
-        WebViews["cliente-web/views<br/>EJS: estimación, ingesta,<br/>Chunking Lab, ajustes"]
+        WebViews["business-backend/views<br/>EJS: estimación, ingesta,<br/>Chunking Lab, ajustes"]
     end
 
     subgraph BIZ["② Backend de negocio"]
         FeClient["frontend/client.py<br/>cliente HTTP"]
-        WebApp["cliente-web/src<br/>Express + rutas + clientes HTTP<br/>Postgres estimator_web"]
+        WebApp["business-backend/src<br/>Express + rutas + clientes HTTP<br/>Postgres estimator_web"]
     end
 
     subgraph AI["③ Servicio IA — estimator-cag (FastAPI)"]
@@ -380,11 +380,11 @@ encadenadas entre la transcripción y una estimación. La ingesta, el store y `/
 ```mermaid
 flowchart TB
     subgraph FE["① Frontend / presentación"]
-        UI["Streamlit + vistas de cliente-web"]
+        UI["Streamlit + vistas de business-backend"]
     end
 
     subgraph BIZ["② Backend de negocio"]
-        AIClient["cliente-web / frontend client<br/>cliente HTTP"]
+        AIClient["business-backend / frontend client<br/>cliente HTTP"]
     end
 
     subgraph AI["③ Servicio IA — estimator-cag (FastAPI)"]
