@@ -1,3 +1,4 @@
+import { buildApiHeaders } from "./apiHeaders.js";
 import { EstimatorError, UnavailableError } from "./estimatorClient.js";
 
 export class GraphEstimationError extends EstimatorError {}
@@ -24,17 +25,18 @@ async function readDetail(response) {
  * sobre la estimación ya validada.
  */
 export class HttpGraphEstimationClient {
-  constructor({ baseUrl, timeoutMs = 300000, estimateApiKey = "" }) {
+  constructor({ baseUrl, timeoutMs = 300000, estimateApiKey = "", serviceToken = "" }) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
     this.timeoutMs = timeoutMs;
     this.estimateApiKey = estimateApiKey;
+    this.serviceToken = serviceToken;
   }
 
   #headers() {
-    return {
-      "Content-Type": "application/json",
-      ...(this.estimateApiKey ? { "X-API-Key": this.estimateApiKey } : {}),
-    };
+    return buildApiHeaders({
+      serviceToken: this.serviceToken,
+      extra: this.estimateApiKey ? { "X-API-Key": this.estimateApiKey } : {},
+    });
   }
 
   async #request(method, path, body = null) {

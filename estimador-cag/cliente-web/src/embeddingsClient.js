@@ -1,3 +1,4 @@
+import { buildApiHeaders } from "./apiHeaders.js";
 import { EstimatorError, UnavailableError } from "./estimatorClient.js";
 
 export class EmbeddingsError extends EstimatorError {}
@@ -16,9 +17,10 @@ async function readDetail(response) {
 }
 
 export class HttpEmbeddingsClient {
-  constructor({ baseUrl, timeoutMs = 600000 }) {
+  constructor({ baseUrl, timeoutMs = 600000, serviceToken = "" }) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
     this.timeoutMs = timeoutMs;
+    this.serviceToken = serviceToken;
   }
 
   async compareChunking({ budgets, queries = [], strategies = [], topK = 3 }) {
@@ -27,7 +29,7 @@ export class HttpEmbeddingsClient {
     try {
       const response = await fetch(`${this.baseUrl}/api/v1/embeddings/compare`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildApiHeaders({ serviceToken: this.serviceToken }),
         body: JSON.stringify({
           budgets,
           queries,

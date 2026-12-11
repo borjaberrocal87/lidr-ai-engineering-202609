@@ -1,3 +1,5 @@
+import { buildApiHeaders } from "./apiHeaders.js";
+
 export class RagClientError extends Error {
   constructor(message, { status = 0, reason = "" } = {}) {
     super(message);
@@ -31,12 +33,14 @@ export class HttpRagEstimationClient {
     baseUrl,
     retrievalApiKey = "",
     estimateApiKey = "",
+    serviceToken = "",
     timeoutMs = 120000,
     generateTimeoutMs = 300000,
   }) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
     this.retrievalApiKey = retrievalApiKey;
     this.estimateApiKey = estimateApiKey;
+    this.serviceToken = serviceToken;
     this.timeoutMs = timeoutMs;
     this.generateTimeoutMs = generateTimeoutMs;
   }
@@ -47,10 +51,10 @@ export class HttpRagEstimationClient {
     try {
       return await fetch(`${this.baseUrl}${path}`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(apiKey ? { "X-API-Key": apiKey } : {}),
-        },
+        headers: buildApiHeaders({
+          serviceToken: this.serviceToken,
+          extra: apiKey ? { "X-API-Key": apiKey } : {},
+        }),
         body: JSON.stringify(body),
         signal: controller.signal,
       });

@@ -1,3 +1,5 @@
+import { buildApiHeaders } from "./apiHeaders.js";
+
 export class EstimatorError extends Error {
   constructor(message, { status = 0, reason = "" } = {}) {
     super(message);
@@ -27,9 +29,10 @@ async function readDetail(response) {
 }
 
 export class HttpEstimatorClient {
-  constructor({ baseUrl, timeoutMs = 60000 }) {
+  constructor({ baseUrl, timeoutMs = 60000, serviceToken = "" }) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
     this.timeoutMs = timeoutMs;
+    this.serviceToken = serviceToken;
   }
 
   async #request(path, { method = "GET", body } = {}) {
@@ -38,7 +41,7 @@ export class HttpEstimatorClient {
     try {
       return await fetch(`${this.baseUrl}${path}`, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: buildApiHeaders({ serviceToken: this.serviceToken }),
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
       });

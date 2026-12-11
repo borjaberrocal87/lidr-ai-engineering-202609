@@ -83,7 +83,7 @@ test("GET /health returns ok", async () => {
   const response = await request(makeApp(fakeEstimator())).get("/health");
 
   assert.equal(response.status, 200);
-  assert.deepEqual(response.body, { status: "ok", service: "cliente-web" });
+  assert.deepEqual(response.body, { status: "ok", service: "business-backend" });
 });
 
 test("POST /estimations persists and redirects to the detail page", async () => {

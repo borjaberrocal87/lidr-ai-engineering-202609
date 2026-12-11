@@ -1,3 +1,4 @@
+import { buildApiHeaders } from "./apiHeaders.js";
 import { EstimatorError, UnavailableError } from "./estimatorClient.js";
 
 export class SupervisorEstimationError extends EstimatorError {}
@@ -23,17 +24,18 @@ async function readDetail(response) {
  * reanudar con la decisión del revisor y leer el snapshot de una pausa antigua.
  */
 export class HttpSupervisorEstimationClient {
-  constructor({ baseUrl, timeoutMs = 300000, estimateApiKey = "" }) {
+  constructor({ baseUrl, timeoutMs = 300000, estimateApiKey = "", serviceToken = "" }) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
     this.timeoutMs = timeoutMs;
     this.estimateApiKey = estimateApiKey;
+    this.serviceToken = serviceToken;
   }
 
   #headers() {
-    return {
-      "Content-Type": "application/json",
-      ...(this.estimateApiKey ? { "X-API-Key": this.estimateApiKey } : {}),
-    };
+    return buildApiHeaders({
+      serviceToken: this.serviceToken,
+      extra: this.estimateApiKey ? { "X-API-Key": this.estimateApiKey } : {},
+    });
   }
 
   async #request(method, path, body = null) {

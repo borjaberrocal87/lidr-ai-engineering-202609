@@ -51,7 +51,7 @@ export function createApp({
     new Date(value).toISOString().slice(0, 16).replace("T", " ");
   app.locals.year = new Date().getFullYear();
 
-  app.get("/health", (req, res) => res.json({ status: "ok", service: "cliente-web" }));
+  app.get("/health", (req, res) => res.json({ status: "ok", service: "business-backend" }));
 
   app.use(async (req, res, next) => {
     res.locals.primaryModel = config ? await config.getPrimaryModel() : null;

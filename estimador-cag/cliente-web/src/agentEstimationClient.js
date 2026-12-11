@@ -1,3 +1,4 @@
+import { buildApiHeaders } from "./apiHeaders.js";
 import { EstimatorError, UnavailableError } from "./estimatorClient.js";
 
 export class AgentEstimationError extends EstimatorError {}
@@ -24,10 +25,11 @@ async function readDetail(response) {
  * deterministas.
  */
 export class HttpAgentEstimationClient {
-  constructor({ baseUrl, timeoutMs = 600000, estimateApiKey = "" }) {
+  constructor({ baseUrl, timeoutMs = 600000, estimateApiKey = "", serviceToken = "" }) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
     this.timeoutMs = timeoutMs;
     this.estimateApiKey = estimateApiKey;
+    this.serviceToken = serviceToken;
   }
 
   async #post(path, body) {
@@ -37,10 +39,10 @@ export class HttpAgentEstimationClient {
     try {
       response = await fetch(`${this.baseUrl}${path}`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(this.estimateApiKey ? { "X-API-Key": this.estimateApiKey } : {}),
-        },
+        headers: buildApiHeaders({
+          serviceToken: this.serviceToken,
+          extra: this.estimateApiKey ? { "X-API-Key": this.estimateApiKey } : {},
+        }),
         body: JSON.stringify(body),
         signal: controller.signal,
       });

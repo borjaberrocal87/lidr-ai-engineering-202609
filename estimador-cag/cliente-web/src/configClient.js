@@ -1,3 +1,4 @@
+import { buildApiHeaders } from "./apiHeaders.js";
 import { EstimatorError, UnavailableError } from "./estimatorClient.js";
 
 export class RuntimeConfigError extends EstimatorError {}
@@ -16,10 +17,11 @@ async function readDetail(response) {
 }
 
 export class HttpConfigClient {
-  constructor({ baseUrl, timeoutMs = 3000, cacheTtlMs = 15000 }) {
+  constructor({ baseUrl, timeoutMs = 3000, cacheTtlMs = 15000, serviceToken = "" }) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
     this.timeoutMs = timeoutMs;
     this.cacheTtlMs = cacheTtlMs;
+    this.serviceToken = serviceToken;
     this.cached = null;
     this.cachedAt = 0;
     this.primaryValue = null;
@@ -32,7 +34,7 @@ export class HttpConfigClient {
     try {
       return await fetch(`${this.baseUrl}${path}`, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: buildApiHeaders({ serviceToken: this.serviceToken }),
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
       });

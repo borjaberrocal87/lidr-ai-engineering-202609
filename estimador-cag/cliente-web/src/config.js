@@ -2,6 +2,7 @@ export function loadConfig(env = process.env) {
   return {
     port: Number(env.PORT || 3000),
     estimatorApiBaseUrl: env.ESTIMATOR_API_BASE_URL || "http://localhost:8000",
+    aiServiceToken: env.AI_SERVICE_TOKEN || "",
     estimatorTimeoutMs: Number(env.ESTIMATOR_TIMEOUT_MS || 60000),
     databaseUrl: env.DATABASE_URL || "",
     chunkingTimeoutMs: Number(env.CHUNKING_TIMEOUT_MS || 600000),

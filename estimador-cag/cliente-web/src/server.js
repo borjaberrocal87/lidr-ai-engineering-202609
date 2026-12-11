@@ -45,31 +45,38 @@ if (pool) {
   agentProfiles = new InMemoryAgentProfilesRepo();
 }
 
+const serviceToken = config.aiServiceToken;
+
 const estimator = new HttpEstimatorClient({
   baseUrl: config.estimatorApiBaseUrl,
   timeoutMs: config.estimatorTimeoutMs,
+  serviceToken,
 });
 
 const ingestion = new HttpIngestionClient({
   baseUrl: config.estimatorApiBaseUrl,
   timeoutMs: config.estimatorTimeoutMs,
+  serviceToken,
 });
 
 const embeddings = new HttpEmbeddingsClient({
   baseUrl: config.estimatorApiBaseUrl,
   timeoutMs: config.chunkingTimeoutMs,
+  serviceToken,
 });
 
 const configClient = new HttpConfigClient({
   baseUrl: config.estimatorApiBaseUrl,
   timeoutMs: config.configTimeoutMs,
   cacheTtlMs: config.configCacheTtlMs,
+  serviceToken,
 });
 
 const ragClient = new HttpRagEstimationClient({
   baseUrl: config.estimatorApiBaseUrl,
   retrievalApiKey: config.ragRetrievalApiKey,
   estimateApiKey: config.ragEstimateApiKey,
+  serviceToken,
   timeoutMs: config.ragTimeoutMs,
   generateTimeoutMs: config.ragGenerateTimeoutMs,
 });
@@ -77,24 +84,28 @@ const ragClient = new HttpRagEstimationClient({
 const corpusIndex = new HttpCorpusIndexClient({
   baseUrl: config.estimatorApiBaseUrl,
   timeoutMs: config.corpusIndexTimeoutMs,
+  serviceToken,
 });
 
 const agentClient = new HttpAgentEstimationClient({
   baseUrl: config.estimatorApiBaseUrl,
   timeoutMs: config.agentTimeoutMs,
   estimateApiKey: config.ragEstimateApiKey,
+  serviceToken,
 });
 
 const graphClient = new HttpGraphEstimationClient({
   baseUrl: config.estimatorApiBaseUrl,
   timeoutMs: config.graphTimeoutMs,
   estimateApiKey: config.ragEstimateApiKey,
+  serviceToken,
 });
 
 const supervisorClient = new HttpSupervisorEstimationClient({
   baseUrl: config.estimatorApiBaseUrl,
   timeoutMs: config.graphTimeoutMs,
   estimateApiKey: config.ragEstimateApiKey,
+  serviceToken,
 });
 
 const app = createApp({
