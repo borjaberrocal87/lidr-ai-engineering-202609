@@ -9,11 +9,12 @@ clave esperada no está configurada, el endpoint responde 401: no hay modo
 from __future__ import annotations
 
 import secrets
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 
 from fastapi import Header, HTTPException, Request, status
 from pydantic import SecretStr
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 
 from app.config import reveal_secret, settings
 
@@ -52,12 +53,13 @@ async def require_estimate_key(
 # tercer contenedor entra en la red, sin token no llega a ningún endpoint
 # (salvo /health y /docs, exentos para que el healthcheck y la documentación
 # funcionen). Las API keys de S9 siguen siendo la capa 2 (qué puede hacer).
-_SERVICE_TOKEN_EXEMPT_PATHS = frozenset(
-    {"/health", "/docs", "/redoc", "/openapi.json"}
-)
+_SERVICE_TOKEN_EXEMPT_PATHS = frozenset({"/health", "/docs", "/redoc", "/openapi.json"})
 
 
-async def verify_service_token(request: Request, call_next):
+async def verify_service_token(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
     """Middleware: exige X-Service-Token en toda la superficie salvo exentos.
 
     Si AI_SERVICE_TOKEN está vacío el middleware queda desactivado (local y
