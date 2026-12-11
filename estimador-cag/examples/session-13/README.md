@@ -15,7 +15,7 @@ uv run python scripts/run_graph_s13.py --memory --stub \
 
 # Deliverable run: real Postgres checkpointer + real S9-S10 retrieval.
 # Requires the stack up and both corpora ingested.
-docker compose exec api python scripts/run_graph_s13.py \
+docker compose exec ai-service python scripts/run_graph_s13.py \
     --transcript examples/session-12/sample_transcript_complex.txt \
     --out examples/session-13/trace_complex.txt
 ```
@@ -41,7 +41,7 @@ Level 3 conditional branch: the validation flags the unbudgeted component instea
 of silently inventing a number.
 
 ```bash
-docker compose exec api python scripts/run_graph_s13.py \
+docker compose exec ai-service python scripts/run_graph_s13.py \
     --transcript examples/session-13/sample_transcript_marcador.txt \
     --estimation-id s13-marcador \
     --out examples/session-13/trace_marcador.txt
@@ -61,12 +61,12 @@ agent (Vegeta), leaving a visible weak point in the reliability report.
 
 ```bash
 # Interactive: prints each human gate and reads the decision (JSON or Enter).
-docker compose exec api python scripts/run_graph_s13.py --live \
+docker compose exec ai-service python scripts/run_graph_s13.py --live \
     --transcript examples/session-13/sample_transcript_huellas.txt \
     --estimation-id s13-huellas
 
 # Unattended: accept every gate.
-docker compose exec api python scripts/run_graph_s13.py --live --auto \
+docker compose exec ai-service python scripts/run_graph_s13.py --live --auto \
     --transcript examples/session-13/sample_transcript_huellas.txt \
     --estimation-id s13-huellas --out examples/session-13/trace_huellas.txt
 ```

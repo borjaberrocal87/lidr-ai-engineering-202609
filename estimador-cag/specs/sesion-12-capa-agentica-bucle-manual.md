@@ -83,7 +83,7 @@ y convenciones de este repo.
   traduce a un 500 con mensaje genérico, igual que `get_embedder` y `get_semantic_retriever`.
 - El material de la sesión vive en `examples/session-12/` (no en `exercises/`), los tests son planos
   en `tests/test_agent_*.py` (convención del repo, sin subdirectorios) y el servicio de Compose se
-  llama `api`.
+  llama `ai-service` (antes `api`, renombrado en la Sesión 15).
 
 **Material tomado tal cual del repo de referencia** (se copia a `examples/session-12/`):
 
@@ -140,8 +140,8 @@ script CLI. La traza de ejemplo de la referencia no se copia: el entregable es l
 - Corpus ingerido de forma idempotente (los dos corpus: presupuestos y tareas):
 
   ```bash
-  docker compose run --rm api python scripts/query_examples.py
-  docker compose run --rm api python scripts/build_task_corpus.py --ingest
+  docker compose run --rm ai-service python scripts/query_examples.py
+  docker compose run --rm ai-service python scripts/build_task_corpus.py --ingest
   ```
 
   El agente busca sobre `budget_component` **y** `historical_task`, así que conviene tener ambos.

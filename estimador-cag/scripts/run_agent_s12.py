@@ -16,12 +16,12 @@ for the deliverable.
         --model gpt-5-mini --effort minimal --stub
 
     # 2) real retrieval, cheap model
-    docker compose exec api python scripts/run_agent_s12.py \\
+    docker compose exec ai-service python scripts/run_agent_s12.py \\
         examples/session-12/sample_transcript_simple.txt \\
         --model gpt-5-mini --effort minimal
 
     # 3) the deliverable run
-    docker compose exec api python scripts/run_agent_s12.py \\
+    docker compose exec ai-service python scripts/run_agent_s12.py \\
         examples/session-12/sample_transcript_complex.txt \\
         --model gpt-5 --effort medium \\
         --out examples/session-12/trace_complex.txt

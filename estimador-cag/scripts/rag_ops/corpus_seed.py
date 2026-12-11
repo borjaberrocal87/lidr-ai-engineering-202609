@@ -14,9 +14,9 @@ Casos de uso:
 
 Uso::
 
-    docker compose exec api python -m scripts.rag_ops.corpus_seed
-    docker compose exec api python -m scripts.rag_ops.corpus_seed 30000 --dry-run
-    docker compose exec api python -m scripts.rag_ops.corpus_seed --reset
+    docker compose exec ai-service python -m scripts.rag_ops.corpus_seed
+    docker compose exec ai-service python -m scripts.rag_ops.corpus_seed 30000 --dry-run
+    docker compose exec ai-service python -m scripts.rag_ops.corpus_seed --reset
 
 Limpieza: ``DELETE FROM documents WHERE source_path = 'synthetic::rag-ops';``
 (la FK con ``ON DELETE CASCADE`` borra también sus chunks).

@@ -8,8 +8,8 @@ exponer la diferencia real.
 
 Uso::
 
-    docker compose exec api python -m scripts.rag_ops.baseline_latency
-    docker compose exec api python -m scripts.rag_ops.baseline_latency --runs 5
+    docker compose exec ai-service python -m scripts.rag_ops.baseline_latency
+    docker compose exec ai-service python -m scripts.rag_ops.baseline_latency --runs 5
 """
 
 from __future__ import annotations

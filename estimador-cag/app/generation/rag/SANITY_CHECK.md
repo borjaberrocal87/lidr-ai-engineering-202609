@@ -46,7 +46,7 @@ uv run python scripts/compare.py \
   --text-b "Authorization service using JSON Web Tokens for a banking application"
 
 # Dentro del contenedor:
-docker compose exec api python scripts/compare.py \
+docker compose exec ai-service python scripts/compare.py \
   --text-a "OAuth 2.0 authentication backend with JWT tokens for fintech mobile app" \
   --text-b "Authorization service using JSON Web Tokens for a banking application"
 ```

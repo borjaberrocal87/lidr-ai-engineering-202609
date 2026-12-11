@@ -13,7 +13,7 @@
 --
 -- Ejecutar con psql (usa variables y meta-comandos):
 --
---   docker compose exec -T estimator-postgres psql -U estimator -d estimator \
+--   docker compose exec -T vector-db psql -U estimator -d estimator \
 --     -v keep_synthetic=30000 < scripts/rag_ops/sql/99_reversion.sql
 --
 -- Idempotente: si no hay índices, no borra nada; si hay menos sintéticos que

@@ -15,7 +15,7 @@ Al terminar este ejercicio tendrás:
 
 > **Reconciliación con el repo.** El punto de partida es `main` con las sesiones 01–07 cerradas: wrapper LLM, cachés, sesiones conversacionales, ingesta con PII, baseline de estrés, pipeline de embeddings y comparativa de estrategias de chunking. **Nada de eso se reescribe.** En particular:
 >
-> - El servicio `estimator-postgres` **ya existe** en `docker-compose.yml` con la imagen `pgvector/pgvector:pg16` desde la Sesión 06. No se añade un segundo Postgres ni un servicio `postgres` nuevo.
+> - El servicio `vector-db` **ya existe** en `docker-compose.yml` con la imagen `pgvector/pgvector:pg16` desde la Sesión 06. No se añade un segundo Postgres ni un servicio `postgres` nuevo.
 > - La URL de conexión **ya existe** como `DATABASE_URL` en `.env` y se mapea a `settings.database_url` (snake_case) en `app/config.py`. No hay variable de entorno nueva.
 > - La Sesión 06 usa SQLAlchemy **síncrono** con `psycopg` para el tracking de jobs y el mapping de PII. Ese stack se queda intacto. La Sesión 08 añade un **stack async con `asyncpg`** solo para la ruta caliente de ingest/search.
 > - Ya hay una migración (`0001_session6_initial`), así que la nueva es **`0002_session8_pgvector`**, no una migración inicial.
@@ -35,7 +35,7 @@ Piezas relevantes que se reutilizan o extienden (todas ya en `main`):
 - `app/dependencies.py` — fábricas `lru_cache` (`get_chunker`, `get_embedder`, `get_session_store`…). Aquí se añaden `get_chunk_store`, `get_rag_ingest_service` y `get_semantic_retriever`, con la misma política de degradación a `None`.
 - `app/main.py` — los routers se registran con prefijo `/api/v1`. El router de búsqueda se suma ahí: la ruta completa es `/api/v1/search`.
 - `app/routers/` — routers HTTP por recurso (`estimations`, `sessions`, `ingestion`, `config`). `search.py` se añade aquí porque la búsqueda no es un subrecurso de `/embeddings`.
-- `docker-compose.yml` — `api` depende de `estimator-postgres` con `condition: service_healthy`; el `command` del servicio aplica `alembic upgrade head` al arrancar. No hay que tocar Compose.
+- `docker-compose.yml` — `ai-service` depende de `vector-db` con `condition: service_healthy`; el `command` del servicio aplica `alembic upgrade head` al arrancar. No hay que tocar Compose.
 - `Dockerfile` — copia `data/`, `alembic/` y `scripts/` a la imagen. El script nuevo viaja dentro sin cambios.
 - `pyproject.toml` — `sqlalchemy>=2.0`, `alembic>=1.13`, `psycopg[binary]` y `httpx` ya están. Solo faltan `asyncpg`, `pgvector` y `greenlet` (requisito de la extensión asyncio de SQLAlchemy).
 - `tests/conftest.py` — fixture autouse que limpia las cachés `lru_cache` entre tests. Hay que añadir las fábricas nuevas.
@@ -63,8 +63,8 @@ Piezas relevantes que se reutilizan o extienden (todas ya en `main`):
 - Postgres ya levantado (imagen pgvector, puerto host `5433`):
 
   ```bash
-  docker compose up -d estimator-postgres
-  docker compose exec estimator-postgres psql -U estimator -d estimator -c "SELECT version();"
+  docker compose up -d vector-db
+  docker compose exec vector-db psql -U estimator -d estimator -c "SELECT version();"
   ```
 
   Si esto no funciona, no avances al Paso 2.
@@ -75,7 +75,7 @@ Piezas relevantes que se reutilizan o extienden (todas ya en `main`):
 
 - `uv.lock` actualizado y commiteado: el `Dockerfile` construye con `uv sync --frozen`.
 
-> **No se añade un servicio `postgres` nuevo.** El enunciado original proponía uno; este repo ya tiene `estimator-postgres` con pgvector desde la Sesión 06 y una base de negocio distinta (`postgres`) para `cliente-web`. Mezclar ambas sería un error de aislamiento. La decisión se documenta en la sección de la Sesión 08 del README.
+> **No se añade un servicio `postgres` nuevo.** El enunciado original proponía uno; este repo ya tiene `vector-db` con pgvector desde la Sesión 06 y una base de negocio distinta (`postgres`) para `cliente-web`. Mezclar ambas sería un error de aislamiento. La decisión se documenta en la sección de la Sesión 08 del README.
 
 ## Lo que entra y lo que no entra
 
@@ -627,18 +627,18 @@ target_metadata = Base.metadata
 Ejecuta la migración:
 
 ```bash
-docker compose build api
-docker compose run --rm api alembic upgrade head
+docker compose build ai-service
+docker compose run --rm ai-service alembic upgrade head
 ```
 
-> El servicio `api` ya aplica `alembic upgrade head` al arrancar. El comando anterior sirve para ejecutarla sin levantar el servidor. Si la imagen no se reconstruye, el contenedor no verá el código ni la migración nuevos.
+> El servicio `ai-service` ya aplica `alembic upgrade head` al arrancar. El comando anterior sirve para ejecutarla sin levantar el servidor. Si la imagen no se reconstruye, el contenedor no verá el código ni la migración nuevos.
 
 Verifica el esquema:
 
 ```bash
-docker compose exec estimator-postgres psql -U estimator -d estimator -c "\dx vector"
-docker compose exec estimator-postgres psql -U estimator -d estimator -c "\dt documents"
-docker compose exec estimator-postgres psql -U estimator -d estimator -c "\dt chunks"
+docker compose exec vector-db psql -U estimator -d estimator -c "\dx vector"
+docker compose exec vector-db psql -U estimator -d estimator -c "\dt documents"
+docker compose exec vector-db psql -U estimator -d estimator -c "\dt chunks"
 ```
 
 ### Paso 5 — Contratos HTTP: ingesta y búsqueda
@@ -1163,7 +1163,7 @@ Crea `scripts/query_examples.py`. Sustituye el rol de `compare.py` (que medía s
 Requisitos del script:
 
 1. **Idempotente.** Ingesta `data/budgets_sample.json` documento a documento. Un `409` significa "ya ingerido" y se salta; nunca duplica.
-2. **Resuelve la URL base.** Respeta `ESTIMATOR_BASE_URL`; si no existe, prueba `http://localhost:8000` y `http://api:8000` (el nombre del servicio en Compose). Comprueba `GET /health` antes de seguir.
+2. **Resuelve la URL base.** Respeta `ESTIMATOR_BASE_URL`; si no existe, prueba `http://localhost:8000` y `http://ai-service:8000` (el nombre del servicio en Compose). Comprueba `GET /health` antes de seguir.
 3. **Cinco queries representativas:** componente directo, reformulación semántica, dominio distinto, consulta ambigua y consulta muy específica.
 4. **Top-5 legible:** `chunk_id`, `distance` con 4 decimales, `chunk_type` y los primeros 120 caracteres del `content`.
 5. **Sale con código 1** si el corpus no se puede ingerir o la API no responde.
@@ -1184,15 +1184,15 @@ reejecutar el script nunca duplica datos.
 
 Uso::
 
-    # stack arriba primero: docker compose up -d --build api
-    docker compose run --rm api python scripts/query_examples.py \
+    # stack arriba primero: docker compose up -d --build ai-service
+    docker compose run --rm ai-service python scripts/query_examples.py \
         | tee data/output/session08/output_examples.txt
 
     # o desde el host (con la API en localhost:8000):
     uv run python scripts/query_examples.py
 
 La URL base se toma de ``ESTIMATOR_BASE_URL`` si existe; si no, el script
-prueba ``http://localhost:8000`` y ``http://api:8000`` (alias de Compose).
+prueba ``http://localhost:8000`` y ``http://ai-service:8000`` (alias de Compose).
 """
 
 from __future__ import annotations
@@ -1207,7 +1207,7 @@ import httpx
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS_PATH = ROOT / "data" / "budgets_sample.json"
 
-CANDIDATE_BASE_URLS = ("http://localhost:8000", "http://api:8000")
+CANDIDATE_BASE_URLS = ("http://localhost:8000", "http://ai-service:8000")
 
 QUERIES: list[tuple[str, str]] = [
     (
@@ -1248,7 +1248,7 @@ def resolve_base_url(client: httpx.Client) -> str:
             continue
     print(
         "ERROR: no hay API del estimador accesible. Levanta el stack "
-        "(docker compose up -d --build api) o define ESTIMATOR_BASE_URL.",
+        "(docker compose up -d --build ai-service) o define ESTIMATOR_BASE_URL.",
         file=sys.stderr,
     )
     raise SystemExit(1)
@@ -1321,8 +1321,8 @@ Ejecuta y guarda la evidencia:
 
 ```bash
 mkdir -p data/output/session08
-docker compose up -d --build api
-docker compose run --rm api python scripts/query_examples.py \
+docker compose up -d --build ai-service
+docker compose run --rm ai-service python scripts/query_examples.py \
   | tee data/output/session08/output_examples.txt
 ```
 
@@ -1332,7 +1332,7 @@ Y desde el host, con la API escuchando en `localhost:8000`:
 uv run python scripts/query_examples.py
 ```
 
-> **`container_name` no es una URL.** El script prueba `http://api:8000` porque `api` es el nombre del servicio en Compose. `estimador-cag` es el `container_name` y no resuelve por DNS dentro de la red de Compose.
+> **`container_name` no es una URL.** El script prueba `http://ai-service:8000` porque `ai-service` es el nombre del servicio en Compose. `estimador-cag-ai-service` es el `container_name` y no resuelve por DNS dentro de la red de Compose.
 
 > **La evidencia se versiona.** `data/output/session08/output_examples.txt` es parte del entregable: demuestra que el pipeline se ejecutó contra el corpus real y deja las distancias observadas para la conversación del directo.
 
@@ -1523,7 +1523,7 @@ El ejercicio está completo cuando:
 - [ ] El `409` devuelve `detail` y `document_id` en el nivel superior (JSONResponse, no HTTPException anidada).
 - [ ] `IngestStats` ha desaparecido; el coste y los tokens siguen en el log `embedding.ingest.end`.
 - [ ] `POST /api/v1/search` aparece en `/docs` y en `app.openapi()["paths"]`.
-- [ ] `scripts/query_examples.py` prueba `http://localhost:8000` y `http://api:8000`, y respeta `ESTIMATOR_BASE_URL`.
+- [ ] `scripts/query_examples.py` prueba `http://localhost:8000` y `http://ai-service:8000`, y respeta `ESTIMATOR_BASE_URL`.
 - [ ] `data/output/session08/output_examples.txt` está versionado y no lo excluye `.gitignore`.
 - [ ] `tests/conftest.py` limpia las cachés nuevas.
 - [ ] `tests/test_embedding_chunker.py` ya no construye `IngestRequest(budgets=...)`.
@@ -1550,7 +1550,7 @@ El ejercicio está completo cuando:
 
 **Por qué no hay índice vectorial todavía.** Con 17 presupuestos y 60 chunks, un sequential scan responde en pocos cientos de milisegundos. Añadir HNSW ahora escondería el baseline: no sabríamos cuánto mejora ni cuánto cuesta mantenerlo. El ejercicio mide el `EXPLAIN ANALYZE` sin índice; el directo añade el índice y compara. La disciplina de no adelantarse es parte del valor.
 
-**Qué es nuestro (y por qué).** Frente a la implementación canónica del enunciado, este repo toma decisiones deliberadas: (1) el store vive en `app/embedding_pipeline/store/`, no en un `generation/rag` importado de otro proyecto; (2) no se añade un servicio `postgres` porque `estimator-postgres` ya existe con pgvector desde la Sesión 06; (3) el stack async convive con el sync de la Sesión 06 en lugar de reescribirlo; (4) el repositorio devuelve un `ChunkMatch` tipado, no un `Row` de SQLAlchemy; (5) el embedder síncrono se ejecuta con `asyncio.to_thread` para no bloquear el event loop; (6) el `409` usa `JSONResponse` para cumplir el cuerpo exacto del contrato; (7) la evidencia se guarda en `data/output/session08/output_examples.txt`, dentro de la estructura de datos del repo; y (8) los tokens y el coste siguen en el log aunque la respuesta HTTP ya no los devuelva.
+**Qué es nuestro (y por qué).** Frente a la implementación canónica del enunciado, este repo toma decisiones deliberadas: (1) el store vive en `app/embedding_pipeline/store/`, no en un `generation/rag` importado de otro proyecto; (2) no se añade un servicio `postgres` porque `vector-db` ya existe con pgvector desde la Sesión 06; (3) el stack async convive con el sync de la Sesión 06 en lugar de reescribirlo; (4) el repositorio devuelve un `ChunkMatch` tipado, no un `Row` de SQLAlchemy; (5) el embedder síncrono se ejecuta con `asyncio.to_thread` para no bloquear el event loop; (6) el `409` usa `JSONResponse` para cumplir el cuerpo exacto del contrato; (7) la evidencia se guarda en `data/output/session08/output_examples.txt`, dentro de la estructura de datos del repo; y (8) los tokens y el coste siguen en el log aunque la respuesta HTTP ya no los devuelva.
 
 **El contrato viejo se va.** El `/embeddings/ingest` de la Sesión 07 devolvía vectores por HTTP. Mantenerlo en paralelo obligaría a dos caminos, dos respuestas y dos formas de razonar sobre la misma operación. Se reemplaza. El `/embeddings/compare` y el Chunking Lab no dependen de él y siguen funcionando. La sección de la Sesión 07 del README se actualiza para que nadie busque un contrato que ya no existe.
 

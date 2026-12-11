@@ -37,7 +37,7 @@ With the real retrieval stack (stack up + corpus ingested) the same edge case is
 run without `--stub-empty`:
 
 ```bash
-docker compose exec api python scripts/run_supervisor_s14.py \
+docker compose exec ai-service python scripts/run_supervisor_s14.py \
     --transcript examples/session-14/sample_transcript_edge_case.txt \
     --decision approve \
     --out examples/session-14/trace_edge_case.txt

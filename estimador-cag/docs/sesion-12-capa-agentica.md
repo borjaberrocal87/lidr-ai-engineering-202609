@@ -37,7 +37,7 @@ uv run python scripts/run_agent_s12.py \
 Ejecución con retrieval real (stack levantado y corpus ingerido):
 
 ```bash
-docker compose exec api python scripts/run_agent_s12.py \
+docker compose exec ai-service python scripts/run_agent_s12.py \
   examples/session-12/sample_transcript_simple.txt \
   --model gpt-5-mini --effort minimal
 ```
@@ -45,7 +45,7 @@ docker compose exec api python scripts/run_agent_s12.py \
 Ejecución de entrega:
 
 ```bash
-docker compose exec api python scripts/run_agent_s12.py \
+docker compose exec ai-service python scripts/run_agent_s12.py \
   examples/session-12/sample_transcript_complex.txt \
   --model gpt-5 --effort medium \
   --out examples/session-12/trace_complex.txt

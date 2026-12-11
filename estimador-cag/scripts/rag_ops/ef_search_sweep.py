@@ -11,7 +11,7 @@ Requiere el índice HNSW creado (``scripts/rag_ops/sql/01_hnsw.sql``).
 
 Uso::
 
-    docker compose exec api python -m scripts.rag_ops.ef_search_sweep
+    docker compose exec ai-service python -m scripts.rag_ops.ef_search_sweep
 """
 
 from __future__ import annotations

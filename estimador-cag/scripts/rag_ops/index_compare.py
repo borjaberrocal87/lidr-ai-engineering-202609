@@ -10,7 +10,7 @@ Requiere ``01_hnsw.sql`` y ``03_halfvec.sql`` ejecutados.
 
 Uso::
 
-    docker compose exec api python -m scripts.rag_ops.index_compare
+    docker compose exec ai-service python -m scripts.rag_ops.index_compare
 """
 
 from __future__ import annotations

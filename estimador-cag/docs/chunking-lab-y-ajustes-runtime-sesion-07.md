@@ -302,7 +302,7 @@ docker compose up --build
 5. Abre `http://localhost:3000/ai-settings`, cambia el modelo primario y guarda.
 6. Lanza una estimación y comprueba en los logs `llm.structured.start` que el
    modelo efectivo es el nuevo.
-7. Reinicia el contenedor `api` y verifica que el override sigue activo.
+7. Reinicia el contenedor `ai-service` y verifica que el override sigue activo.
 8. Vuelve a Ajustes y elige “Por defecto” para resetear.
 
 ---

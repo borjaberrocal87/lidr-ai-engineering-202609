@@ -123,13 +123,13 @@ enunciado.
   curl -s http://localhost:8000/health
   ```
 
-  El servicio `api` aplica `alembic upgrade head` al arrancar. Si `/health` no responde, no
+  El servicio `ai-service` aplica `alembic upgrade head` al arrancar. Si `/health` no responde, no
   empieces el trace.
 
 - Corpus ingerido de forma idempotente:
 
   ```bash
-  docker compose run --rm api python scripts/query_examples.py
+  docker compose run --rm ai-service python scripts/query_examples.py
   ```
 
   Los documentos ya presentes responden `409`; reejecutar no duplica.
@@ -206,7 +206,7 @@ Antes de trazar, comprueba que el corpus es el canónico:
 docker compose up -d --build
 curl -s http://localhost:8000/health | jq
 
-docker compose exec estimator-postgres psql -U estimator -d estimator \
+docker compose exec vector-db psql -U estimator -d estimator \
   -c "SELECT count(*) AS documents FROM documents;" \
   -c "SELECT count(*) AS chunks FROM chunks;"
 ```
@@ -216,7 +216,7 @@ Debes ver **17 documentos / 60 chunks**. Si ves 18/64, revisa si queda el docume
 Después, ingesta de forma idempotente:
 
 ```bash
-docker compose run --rm api python scripts/query_examples.py
+docker compose run --rm ai-service python scripts/query_examples.py
 ```
 
 La salida debe indicar que los 17 presupuestos ya están presentes (`409`) o que se han ingerido.

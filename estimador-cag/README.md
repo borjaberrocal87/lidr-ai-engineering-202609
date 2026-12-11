@@ -66,7 +66,8 @@ estimador-cag/
 ├── scripts/                     # Preflight, comparativas, query_examples y rag_ops
 ├── specs/                       # Specs históricas de las sesiones
 ├── Dockerfile
-├── docker-compose.yml
+├── docker-compose.yml           # Orquestación estricta (S15): solo business-backend publica
+├── docker-compose.dev.yml       # Override de desarrollo (puertos, hot reload, UI Streamlit)
 ├── .env.example
 ├── pyproject.toml
 ├── ARQUITECTURA.md              # Contrato de capas (CAG/RAG/Agentic)
@@ -344,7 +345,7 @@ GET  /api/v1/ingestion/jobs/{job_id}                              → estado del
 ```
 
 ```bash
-# El servicio `api` aplica las migraciones al arrancar (`alembic upgrade head`)
+# El servicio `ai-service` aplica las migraciones al arrancar (`alembic upgrade head`)
 docker compose up --build
 
 curl -s http://localhost:8000/api/v1/ingestion/sources | jq '.sources[].name'
@@ -409,7 +410,7 @@ Sanity check de los embeddings: embebe dos textos y devuelve su similitud coseno
 
 ```bash
 # Dentro del contenedor (los scripts ya viajan en la imagen desde la sesión 6):
-docker compose exec api python scripts/compare.py \
+docker compose exec ai-service python scripts/compare.py \
   --text-a "OAuth 2.0 authentication backend for fintech" \
   --text-b "JWT-based authorization service for banking app"
 
@@ -460,7 +461,7 @@ Detalles, contrato completo, costes y demo en
 ## Sesión 8 — Persistencia vectorial y búsqueda semántica
 
 El pipeline de la S07 ya no devuelve vectores por HTTP: los persiste en Postgres
-+ pgvector reutilizando `estimator-postgres` (sin servicio nuevo). La migración
++ pgvector reutilizando `vector-db` (sin servicio nuevo). La migración
 `0002_session8_pgvector` crea `documents`/`chunks`; el store async y el
 retriever viven en `app/generation/rag/`, y el servicio expone
 `POST /api/v1/embeddings/ingest` y `POST /api/v1/search`.
@@ -480,11 +481,11 @@ latencia y `ef_search`, y auditoría/mantenimiento de índices. Todo vive en
 `scripts/rag_ops/`:
 
 ```bash
-docker compose exec api python -m scripts.rag_ops.baseline_latency
-docker compose exec api python -m scripts.rag_ops.ef_search_sweep
-docker compose exec api python -m scripts.rag_ops.index_compare
-docker compose exec api python -m scripts.rag_ops.index_status
-docker compose exec api python -m scripts.rag_ops.corpus_seed 100
+docker compose exec ai-service python -m scripts.rag_ops.baseline_latency
+docker compose exec ai-service python -m scripts.rag_ops.ef_search_sweep
+docker compose exec ai-service python -m scripts.rag_ops.index_compare
+docker compose exec ai-service python -m scripts.rag_ops.index_status
+docker compose exec ai-service python -m scripts.rag_ops.corpus_seed 100
 ```
 
 La búsqueda con halfvec se activa con `SEARCH_USE_HALFVEC=true` (default tras la
@@ -597,11 +598,11 @@ PUT /api/v1/config/retrieval
 Puesta en marcha y evaluación:
 
 ```bash
-docker compose run --rm api alembic upgrade head
-docker compose run --rm api python scripts/query_examples.py
-docker compose run --rm api python scripts/build_multi_index_corpus.py
-docker compose run --rm api python scripts/build_task_corpus.py --ingest
-docker compose run --rm api python scripts/eval_retrieval_s10.py
+docker compose run --rm ai-service alembic upgrade head
+docker compose run --rm ai-service python scripts/query_examples.py
+docker compose run --rm ai-service python scripts/build_multi_index_corpus.py
+docker compose run --rm ai-service python scripts/build_task_corpus.py --ingest
+docker compose run --rm ai-service python scripts/eval_retrieval_s10.py
 ```
 
 Detalles, catálogo, matriz de decisión y límites en
@@ -644,7 +645,7 @@ Toggles (Ajustes o `PUT /api/v1/config/retrieval`): `hallucination_gate_enabled`
 ```bash
 # 1) índices presentes, alineados y utilizables (fuerza enable_seqscan=off solo
 #    en la sesión de diagnóstico; no cambia configuración persistente).
-docker compose exec api python -m scripts.rag_ops.explain_index
+docker compose exec ai-service python -m scripts.rag_ops.explain_index
 
 # 2) foto del corpus: documentos/chunks por colección + estado HNSW
 curl -s localhost:8000/api/v1/embeddings/index/stats | jq
@@ -674,7 +675,7 @@ LIMIT 5;
 -- Index Scan using ix_budget_chunks_embedding_hnsw
 ```
 
-### UI (cliente-web)
+### Backend de negocio (`business-backend`, carpeta `cliente-web/`)
 
 - `/corpus`: estado del corpus, alta de lote JSON, historial en
   `corpus_index_runs` y página de job con polling.
@@ -752,7 +753,7 @@ Las llamadas al LLM se registran con [structlog](https://www.structlog.org/) (in
 
 Cada petición recibe un `request_id` (de la cabecera `X-Request-ID` o generado) que se propaga por `structlog.contextvars` a **todos** los logs de esa petición y se devuelve en la respuesta, de modo que se puede reconstruir un flujo completo de extremo a extremo.
 
-Por privacidad se registran **solo metadatos**: nunca la API key ni el texto de la descripción (posible información confidencial del cliente). El nivel se controla con `LOG_LEVEL` y el formato con `LOG_FORMAT` (`console` para texto legible, `json` para agregadores). En Docker los logs salen por stdout y se consultan con `docker compose logs -f api` (o `ui`).
+Por privacidad se registran **solo metadatos**: nunca la API key ni el texto de la descripción (posible información confidencial del cliente). El nivel se controla con `LOG_LEVEL` y el formato con `LOG_FORMAT` (`console` para texto legible, `json` para agregadores). En Docker los logs salen por stdout y se consultan con `docker compose logs -f ai-service` (o `ui`).
 
 ## Wrapper de proveedores y caché
 
@@ -904,30 +905,37 @@ El pipeline de GitHub Actions (`.github/workflows/ci.yml`) se dispara en `push` 
 
 Requisitos: Docker con Compose. Las claves se inyectan en runtime desde `.env` (nunca quedan en la imagen).
 
+Desde la Sesión 15 hay **dos modos de arranque**: el compose **estricto** (el entregable, único
+punto de entrada público) y el **override de desarrollo** (devuelve los puertos de depuración, el hot
+reload y la UI Streamlit). El detalle completo —topología, frontera de puertos y las cinco
+comprobaciones— está en [`docs/deployment-local.md`](docs/deployment-local.md).
+
 ```bash
 # 1. Configurar variables de entorno
 cp .env.example .env
-# Edita .env y añade tus claves (OPEN_AI_KEY / ANTHROPIC_API_KEY)
+# Edita .env y añade tus claves (OPEN_AI_KEY / ANTHROPIC_API_KEY) y AI_SERVICE_TOKEN
 
-# 2. Construir y arrancar
+# 2. Construir y arrancar (estricto: solo el backend de negocio publica el 3000)
 docker compose up --build -d
 
 # 3. Comprobar
-curl http://localhost:8000/health
+curl http://localhost:3000/health
 
 # Ver logs
-docker compose logs -f api
+docker compose logs -f ai-service
 
 # Parar
 docker compose down
 ```
 
-- Swagger: http://localhost:8000/docs
-- Interfaz Streamlit: http://localhost:8501 (servicio `ui`, misma imagen que la API; habla con el servicio `api` por la red interna vía `API_BASE_URL=http://api:8000`)
-- Redis: servicio `redis` con `redis/redis-stack:7.4.0-v0` (caché exact-match persistente y caché semántica vía RediSearch; la API lo usa por la red interna con `CACHE_BACKEND=redis`)
-- Cliente de negocio: servicio `cliente-web` en http://localhost:3000 (Node/Express; habla con `api` y persiste en `postgres`). Puertos configurables con `WEB_PORT` y `POSTGRES_PORT`.
-- Puerto personalizado: `API_PORT=8123 docker compose up --build -d` (y `UI_PORT=8502` para Streamlit)
-- Arrancar solo la interfaz: `docker compose up --build ui`
+- Cliente de negocio: servicio `business-backend` en http://localhost:3000 (Node/Express; habla con `ai-service` y persiste en `postgres`). Es el **único** servicio con `ports:`; puerto configurable con `WEB_PORT`.
+- Servicio IA: servicio `ai-service` (FastAPI), **sin puerto publicado** — solo alcanzable por la red interna y con `X-Service-Token`. Para depurar contra el 8000 (y `/docs`), usa el override de desarrollo:
+  ```bash
+  docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+  ```
+- Override de desarrollo: publica `ai-service` (8000), la UI Streamlit (8501), `postgres` (5432), `vector-db` (5433) y Redis (6379/8001), con bind mounts y hot reload. Nunca es la referencia de despliegue.
+- Interfaz Streamlit (solo override): http://localhost:8501 (servicio `ui`, misma imagen que el servicio IA; habla con `ai-service` por la red interna vía `API_BASE_URL=http://ai-service:8000`)
+- Redis: servicio `redis` con `redis/redis-stack:7.4.0-v0` (caché exact-match persistente y caché semántica vía RediSearch; el servicio IA lo usa por la red interna con `CACHE_BACKEND=redis`)
 - Tests dentro de Docker:
 
 ```bash
@@ -1003,7 +1011,7 @@ La imagen es multi-stage: `runtime` (imagen final mínima con uvicorn), `test` (
 | `SYNTHESIS_ENABLED`       | Rango de horas cuando los análogos discrepan      | `true`        |
 | `SYNTHESIS_CONTRADICTION_THRESHOLD` | CoV a partir del cual se emite el rango | `0.35`      |
 
-> En Docker Compose, el servicio `api` fuerza `CACHE_BACKEND=redis` y `REDIS_URL=redis://redis:6379` (servicio `redis` de la misma red).
+> En Docker Compose, el servicio `ai-service` fuerza `CACHE_BACKEND=redis` y `REDIS_URL=redis://redis:6379` (servicio `redis` de la misma red).
 
 > Si `LLM_MODEL` se deja vacío, se deriva del proveedor activo. El proveedor `custom` no tiene default: exige `LLM_MODEL` explícito.
 >

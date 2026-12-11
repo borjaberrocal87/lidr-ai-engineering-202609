@@ -226,8 +226,8 @@ y el documento con **nuestra** traza real.
   `historical_task`):
 
   ```bash
-  docker compose run --rm api python scripts/query_examples.py
-  docker compose run --rm api python scripts/build_task_corpus.py --ingest
+  docker compose run --rm ai-service python scripts/query_examples.py
+  docker compose run --rm ai-service python scripts/build_task_corpus.py --ingest
   ```
 
 - Clave de OpenAI en `.env` (`OPEN_AI_KEY`): sin clave no hay ni extracción ni enrutado por modelo —

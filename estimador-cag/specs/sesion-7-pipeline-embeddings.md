@@ -27,7 +27,7 @@ Piezas relevantes que se reutilizan o extienden (todas ya en `main`):
 - `app/cache/semantic.py` — primer uso de embeddings del repo (redisvl, `text-embedding-3-small`, 1536 dims). No se toca, pero fija la referencia de dimensión esperada.
 - `app/logging_config.py` + structlog — convención de eventos dotted con kwargs de la sesión 03 (`llm.call.end`, `embedding.batch.end`, …).
 - `app/main.py` — los routers se registran con prefijo `/api/v1` (`estimations`, `sessions`, `ingestion`). El router de embeddings se suma ahí: la ruta completa queda `/api/v1/embeddings/ingest`.
-- `Dockerfile` / `docker-compose.yml` — desde la sesión 06 la imagen copia `data/` y `scripts/`, y el servicio se llama `api`. Ni el endpoint ni `compare.py` requieren tocar Docker.
+- `Dockerfile` / `docker-compose.yml` — desde la sesión 06 la imagen copia `data/` y `scripts/`, y el servicio se llama `ai-service` (antes `api`, renombrado en la Sesión 15). Ni el endpoint ni `compare.py` requieren tocar Docker.
 - `pyproject.toml` — `openai` ya está (`>=3.13.0`); solo falta `tiktoken`. `ruff` y `mypy` en modo estricto marcan el estilo (línea 100, docstrings en español, identificadores en inglés).
 - `tests/test_project_structure.py` — valida rutas y los paths de OpenAPI; el endpoint nuevo no rompe nada, pero conviene añadirlo a la lista si escribes tests.
 
@@ -137,7 +137,7 @@ No añadas `numpy`, `scikit-learn` ni ninguna otra librería pesada. La similitu
 Reconstruye el contenedor para que la imagen lleve la dependencia y el código:
 
 ```bash
-docker compose build api
+docker compose build ai-service
 ```
 
 ### Paso 2 — Modelos de datos con Pydantic
@@ -736,7 +736,7 @@ Uso::
         --text-b "JWT-based authorization service for banking app"
 
     # dentro del contenedor:
-    docker compose exec api python scripts/compare.py \\
+    docker compose exec ai-service python scripts/compare.py \\
         --text-a "..." --text-b "..."
 """
 
@@ -799,7 +799,7 @@ El script debe poder ejecutarse de dos formas:
 
 ```bash
 # Dentro del contenedor (los scripts ya viajan en la imagen desde la sesión 6):
-docker compose exec api python scripts/compare.py \
+docker compose exec ai-service python scripts/compare.py \
   --text-a "OAuth 2.0 authentication backend for fintech" \
   --text-b "JWT-based authorization service for banking app"
 
@@ -811,7 +811,7 @@ uv run python scripts/compare.py \
 
 Documenta en el README **ambas formas** (ver entregable).
 
-> El `Dockerfile` copia `scripts/` en la imagen (lo añadió la sesión 06), así que no hay que tocar Docker. Si editas `compare.py`, reconstruye (`docker compose build api`) para que el contenedor vea la versión nueva.
+> El `Dockerfile` copia `scripts/` en la imagen (lo añadió la sesión 06), así que no hay que tocar Docker. Si editas `compare.py`, reconstruye (`docker compose build ai-service`) para que el contenedor vea la versión nueva.
 
 ### Paso 7 — Validación con tres parejas
 
@@ -880,7 +880,7 @@ El ejercicio está completo cuando:
 - [ ] `POST /api/v1/embeddings/ingest` acepta `{"budgets": [...]}` y devuelve `chunks` vectorizados más `stats`, y aparece en `/docs` con su contrato completo.
 - [ ] Invocado con `data/budgets_sample.json` (15 presupuestos), la respuesta trae **52 chunks** (~4.1k tokens y ~$0.00008 de coste estimado, orientativos).
 - [ ] Cada `chunk_id` es trazable (`BUD-...::COMP-...`) y su `metadata` incluye los 7 campos filtrables.
-- [ ] `uv run python scripts/compare.py --text-a "..." --text-b "..."` devuelve un coseno en `[-1, 1]` y funciona también vía `docker compose exec api …`.
+- [ ] `uv run python scripts/compare.py --text-a "..." --text-b "..."` devuelve un coseno en `[-1, 1]` y funciona también vía `docker compose exec ai-service …`.
 - [ ] `app/embedding_pipeline/SANITY_CHECK.md` contiene los tres valores numéricos y el comentario.
 - [ ] README actualizado (endpoint + `compare.py` dentro y fuera del contenedor) y `pyproject.toml` con `tiktoken`.
 - [ ] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .` y `uv run mypy app frontend` pasan.

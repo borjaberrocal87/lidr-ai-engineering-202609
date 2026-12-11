@@ -18,9 +18,9 @@ Cuando el corpus crezca, el planificador lo elegirá solo.
 
 Uso::
 
-    docker compose exec api python -m scripts.rag_ops.explain_index
-    docker compose exec api python -m scripts.rag_ops.explain_index --no-explain
-    docker compose exec api python -m scripts.rag_ops.explain_index --json
+    docker compose exec ai-service python -m scripts.rag_ops.explain_index
+    docker compose exec ai-service python -m scripts.rag_ops.explain_index --no-explain
+    docker compose exec ai-service python -m scripts.rag_ops.explain_index --json
 
 Sale con código 1 si falta un índice, no está alineado o el plan no lo usa.
 """

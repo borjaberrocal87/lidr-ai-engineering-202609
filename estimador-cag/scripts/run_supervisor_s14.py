@@ -22,7 +22,7 @@ Run variants::
         --transcript examples/session-14/sample_transcript_happy_path.txt
 
     # Deliverable run: real retrieval + Postgres checkpointer
-    docker compose exec api python scripts/run_supervisor_s14.py \\
+    docker compose exec ai-service python scripts/run_supervisor_s14.py \\
         --transcript examples/session-14/sample_transcript_edge_case.txt \\
         --out examples/session-14/trace_edge_case.txt
 

@@ -7,8 +7,8 @@ Responde a la pregunta operativa que aparece cuando algo va lento: ¿existe el
 
 Uso::
 
-    docker compose exec api python -m scripts.rag_ops.index_status
-    docker compose exec api python -m scripts.rag_ops.index_status --json
+    docker compose exec ai-service python -m scripts.rag_ops.index_status
+    docker compose exec ai-service python -m scripts.rag_ops.index_status --json
 """
 
 from __future__ import annotations

@@ -124,11 +124,11 @@ cd estimador-cag
 docker compose up -d --build
 curl -s http://localhost:8000/health | jq
 
-docker compose exec estimator-postgres psql -U estimator -d estimator \
+docker compose exec vector-db psql -U estimator -d estimator \
   -c "SELECT count(*) AS documents FROM documents;" \
   -c "SELECT count(*) AS chunks FROM chunks;"
 
-docker compose run --rm api python scripts/query_examples.py
+docker compose run --rm ai-service python scripts/query_examples.py
 ```
 
 El corpus canónico son **17 presupuestos / 60 chunks**. El script de ejemplo es idempotente: los

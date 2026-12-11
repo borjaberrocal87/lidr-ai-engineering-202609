@@ -113,7 +113,7 @@ class Settings(BaseSettings):
 
     # Sesión 6 — ingesta de datos, persistencia y PII.
     # Postgres (imagen pgvector) para el tracking de jobs y el mapping de PII.
-    # En docker-compose se sobreescribe a estimator-postgres:5432.
+    # En docker-compose se sobreescribe a vector-db:5432.
     database_url: str = "postgresql+psycopg://estimator:estimator@localhost:5433/estimator"
     # Sesión 8 (directo) / Sesión 11 (directo) — búsqueda con índice halfvec.
     # La migración 0005 crea ``ix_*_embedding_hnsw`` sobre

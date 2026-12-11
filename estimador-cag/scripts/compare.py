@@ -13,7 +13,7 @@ Uso::
         --text-b "JWT-based authorization service for banking app"
 
     # dentro del contenedor:
-    docker compose exec api python scripts/compare.py \\
+    docker compose exec ai-service python scripts/compare.py \\
         --text-a "..." --text-b "..."
 """
 

@@ -17,7 +17,7 @@ sirve para iterar rápido sobre la mecánica del bucle.
 Ejecución de entrega (con el stack levantado y el corpus ingerido):
 
 ```bash
-docker compose exec api python scripts/run_agent_s12.py \
+docker compose exec ai-service python scripts/run_agent_s12.py \
   examples/session-12/sample_transcript_complex.txt \
   --model gpt-5 --effort medium \
   --out examples/session-12/trace_complex.txt

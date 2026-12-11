@@ -5,12 +5,12 @@
 --
 -- Ejecutar desde la raíz de estimador-cag/:
 --
---   docker compose exec -T estimator-postgres psql -U estimator -d estimator \
+--   docker compose exec -T vector-db psql -U estimator -d estimator \
 --     < scripts/rag_ops/sql/01_hnsw.sql
 --
 -- O abrir psql interactivo y pegar los bloques uno a uno:
 --
---   docker compose exec estimator-postgres psql -U estimator -d estimator
+--   docker compose exec vector-db psql -U estimator -d estimator
 --
 -- Decisiones del índice:
 --   · m = 16              conexiones por nodo; equilibrio habitual para 1536 dims.

@@ -34,7 +34,7 @@ to the 5-node "before" graph.
         --transcript examples/session-12/sample_transcript_simple.txt
 
     # deliverable run (stack up + both corpora ingested)
-    docker compose exec api python scripts/run_graph_s13.py \\
+    docker compose exec ai-service python scripts/run_graph_s13.py \\
         --transcript examples/session-12/sample_transcript_complex.txt \\
         --out examples/session-13/trace_complex.txt
 """

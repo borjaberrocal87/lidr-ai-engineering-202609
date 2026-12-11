@@ -127,9 +127,9 @@ Documentación completa de ambas funcionalidades:
 
 ## Docker
 
-El servicio `cliente-web` y `postgres` están definidos en el `docker-compose.yml` del proyecto padre. Desde `estimador-cag/`:
+El servicio `business-backend` (esta carpeta `cliente-web/`) y `postgres` están definidos en el `docker-compose.yml` del proyecto padre. Desde `estimador-cag/`:
 
 ```bash
 docker compose up --build -d
-# cliente-web: http://localhost:3000
+# business-backend: http://localhost:3000
 ```

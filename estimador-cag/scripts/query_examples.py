@@ -13,15 +13,15 @@ reejecutar el script nunca duplica datos.
 
 Uso::
 
-    # stack arriba primero: docker compose up -d --build api
-    docker compose run --rm api python scripts/query_examples.py \
+    # stack arriba primero: docker compose up -d --build ai-service
+    docker compose run --rm ai-service python scripts/query_examples.py \
         | tee data/output/session08/output_examples.txt
 
     # o desde el host (con la API en localhost:8000):
     uv run python scripts/query_examples.py
 
 La URL base se toma de ``ESTIMATOR_BASE_URL`` si existe; si no, el script
-prueba ``http://localhost:8000`` y ``http://api:8000`` (alias de Compose).
+prueba ``http://localhost:8000`` y ``http://ai-service:8000`` (alias de Compose).
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ import httpx
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS_PATH = ROOT / "data" / "budgets_sample.json"
 
-CANDIDATE_BASE_URLS = ("http://localhost:8000", "http://api:8000")
+CANDIDATE_BASE_URLS = ("http://localhost:8000", "http://ai-service:8000")
 
 QUERIES: list[tuple[str, str]] = [
     (
@@ -77,7 +77,7 @@ def resolve_base_url(client: httpx.Client) -> str:
             continue
     print(
         "ERROR: no hay API del estimador accesible. Levanta el stack "
-        "(docker compose up -d --build api) o define ESTIMATOR_BASE_URL.",
+        "(docker compose up -d --build ai-service) o define ESTIMATOR_BASE_URL.",
         file=sys.stderr,
     )
     raise SystemExit(1)

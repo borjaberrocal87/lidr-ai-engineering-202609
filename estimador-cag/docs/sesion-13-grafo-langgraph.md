@@ -203,7 +203,7 @@ y medir el ahorro.
 ## Persistencia (checkpointer)
 
 Misma base de datos del proyecto (`estimator` en el contenedor
-`estimador-cag-estimator-postgres`); el checkpointer creó sus propias tablas, sin
+`estimador-cag-vector-db`); el checkpointer creó sus propias tablas, sin
 migración de Alembic:
 
 ```text
