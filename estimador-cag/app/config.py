@@ -242,6 +242,13 @@ class Settings(BaseSettings):
     retrieval_api_key: SecretStr | None = None
     estimate_api_key: SecretStr | None = None
 
+    # Sesión 15 — autenticación servicio-a-servicio. Token compartido backend
+    # de negocio -> servicio IA, cabecera `X-Service-Token`. Capa 1 (quién
+    # entra); las API keys de arriba son la capa 2 (qué puede hacer). Vacío =>
+    # el middleware queda DESACTIVADO (útil en local y tests); el arranque
+    # registra un warning para que un despliegue sin token no pase inadvertido.
+    ai_service_token: SecretStr | None = None
+
     # Session 10 — hybrid search (vector + lexical) and reranking.
     # Default retrieval mode: "vector" reproduces the Session 9 baseline;
     # "hybrid" fuses dense and lexical branches with RRF. Overridable per
