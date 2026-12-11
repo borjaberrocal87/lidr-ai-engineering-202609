@@ -108,6 +108,10 @@ def _base_llm_settings(monkeypatch):
         "custom_llm_api_key": "test-key",
         "propositional_chunker_model": "gpt-4o-mini",
         "contextual_chunker_model": "claude-sonnet-4-5",
+        # Sesión 15 — sin token de servicio por defecto: el middleware queda
+        # desactivado en la suite. `tests/test_service_token.py` lo activa
+        # explícitamente con monkeypatch cuando lo necesita.
+        "ai_service_token": None,
     }
     for name, value in baseline.items():
         monkeypatch.setattr(settings, name, value)

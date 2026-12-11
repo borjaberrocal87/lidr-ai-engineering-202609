@@ -176,12 +176,23 @@ REPO_PATHS = (
 )
 
 
+def _repo_available() -> bool:
+    """True si la suite corre en el repo completo, no en la imagen Docker.
+
+    La imagen de test solo empaqueta el contenido de `ai-service/` (build
+    context), así que `.gitignore` (en la raíz del repo) no está presente
+    dentro de ella.
+    """
+    return (REPO_ROOT / ".gitignore").exists()
+
+
 def test_required_paths_exist() -> None:
     missing_service = [p for p in SERVICE_PATHS if not (SERVICE_ROOT / p).exists()]
-    missing_repo = [p for p in REPO_PATHS if not (REPO_ROOT / p).exists()]
-
     assert not missing_service, f"Faltan rutas del servicio IA: {missing_service}"
-    assert not missing_repo, f"Faltan rutas del repo: {missing_repo}"
+
+    if _repo_available():
+        missing_repo = [p for p in REPO_PATHS if not (REPO_ROOT / p).exists()]
+        assert not missing_repo, f"Faltan rutas del repo: {missing_repo}"
 
 
 def test_app_exposes_expected_entrypoints() -> None:
@@ -215,6 +226,9 @@ def test_app_exposes_expected_entrypoints() -> None:
 
 
 def test_env_file_is_gitignored() -> None:
+    if not _repo_available():
+        pytest.skip("Fuera del repo (suite dentro de la imagen Docker)")
+
     entries = {
         line.strip() for line in (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     }
@@ -237,6 +251,9 @@ def _tracked_files() -> list[str]:
 
 
 def test_secrets_are_not_tracked() -> None:
+    if not _repo_available():
+        pytest.skip("Fuera del repo (suite dentro de la imagen Docker)")
+
     tracked = set(_tracked_files())
 
     assert ".env.example" in tracked
