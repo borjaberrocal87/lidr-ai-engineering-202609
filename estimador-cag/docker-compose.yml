@@ -1,46 +1,90 @@
+# =============================================================================
+# estimador-cag — orquestación estricta (Sesión 15)
+# =============================================================================
+#     cp .env.example .env      # rellena OPEN_AI_KEY y AI_SERVICE_TOKEN
+#     docker compose up --build
+#
+#                 host :3000
+#                    │
+#                    ▼
+#          business-backend ──────► ai-service ──────► vector-db  (pgvector)
+#           (Node/Express)    red     (FastAPI)   red       │
+#                │            interna            └─────────► redis  (cachés CAG)
+#                ▼
+#            postgres  (relacional, estimator_web)
+#
+# business-backend es el ÚNICO servicio con `ports:`. El servicio IA y las
+# bases de datos no publican nada al host: solo son alcanzables por nombre de
+# servicio dentro de la red interna de compose. Para depurar contra el 8000
+# desde el host, usa el override de desarrollo:
+#
+#     docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+
 services:
-  redis:
-    # Redis Stack incluye RediSearch, necesario para la caché semántica (vectores).
-    # `redis:7-alpine` no trae el módulo y el índice semántico fallaría al crearse.
-    image: redis/redis-stack:7.4.0-v0
-    container_name: estimador-cag-redis
+  # ---------------------------------------------------------------------------
+  # Backend de negocio (Node/Express+EJS) — único punto de entrada público
+  # ---------------------------------------------------------------------------
+  business-backend:
+    build: ./cliente-web
+    image: estimador-cliente-web:latest
+    container_name: estimador-cag-business-backend
+    environment:
+      ESTIMATOR_API_BASE_URL: http://ai-service:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
+      DATABASE_URL: postgres://${POSTGRES_USER:-estimator}:${POSTGRES_PASSWORD:-estimator}@postgres:5432/${POSTGRES_DB:-estimator_web}
+      NODE_ENV: production
+      # Sesión 9: el wizard debe enviar las mismas claves que la API.
+      RAG_RETRIEVAL_API_KEY: ${RETRIEVAL_API_KEY:-dev-retrieval-key}
+      RAG_ESTIMATE_API_KEY: ${ESTIMATE_API_KEY:-dev-estimate-key}
+      RAG_TIMEOUT_MS: 120000
+      RAG_GENERATE_TIMEOUT_MS: 300000
+    depends_on:
+      ai-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
     ports:
-      - "${REDIS_PORT:-6379}:6379"
-      - "${REDISINSIGHT_PORT:-8001}:8001"
+      - "${WEB_PORT:-3000}:3000"
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 5s
+      # node:22-alpine no trae curl ni wget usables; fetch es global en Node 18+.
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
-  api:
+  # ---------------------------------------------------------------------------
+  # Servicio IA (FastAPI) — SIN `ports:` A PROPÓSITO
+  # ---------------------------------------------------------------------------
+  # No añadas `ports:` aquí. Que el 8000 no esté publicado es justamente la
+  # propiedad que se verifica en docs/deployment-local.md (comprobación 3): el
+  # servicio IA solo se alcanza desde dentro de la red, y además exige el
+  # X-Service-Token en todo salvo /health y /docs.
+  ai-service:
     build:
       context: .
       target: runtime
     image: estimador-cag:latest
-    container_name: estimador-cag
+    container_name: estimador-cag-ai-service
     env_file:
       - .env
     environment:
       # La API usa la caché Redis del servicio `redis` por la red interna.
       CACHE_BACKEND: redis
       REDIS_URL: redis://redis:6379
-      # Sesión 6: Postgres dedicado (pgvector) para ingesta y PII.
-      DATABASE_URL: postgresql+psycopg://estimator:estimator@estimator-postgres:5432/estimator
+      # Postgres dedicado (pgvector) para ingesta, PII y store vectorial.
+      DATABASE_URL: postgresql+psycopg://${VECTOR_DB_USER:-estimator}:${VECTOR_DB_PASSWORD:-estimator}@vector-db:5432/${VECTOR_DB_NAME:-estimator}
     depends_on:
       redis:
         condition: service_healthy
-      estimator-postgres:
+      vector-db:
         condition: service_healthy
     # Aplica las migraciones Alembic y arranca el servidor.
     command:
       - sh
       - -c
       - alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000
-    ports:
-      - "${API_PORT:-8000}:8000"
     restart: unless-stopped
     healthcheck:
       test:
@@ -55,44 +99,83 @@ services:
       retries: 3
       start_period: 10s
 
-  ui:
-    build:
-      context: .
-      target: runtime
-    image: estimador-cag:latest
-    container_name: estimador-cag-ui
-    env_file:
-      - .env
+  # ---------------------------------------------------------------------------
+  # Base de datos relacional — datastore del backend de negocio
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: estimador-cag-postgres
     environment:
-      # El frontend habla con la API por la red interna de Compose.
-      API_BASE_URL: http://api:8000
-    depends_on:
-      - api
-    command:
-      [
-        "streamlit",
-        "run",
-        "frontend/streamlit_app.py",
-        "--server.address=0.0.0.0",
-        "--server.port=8501",
-        "--server.headless=true",
-      ]
-    ports:
-      - "${UI_PORT:-8501}:8501"
+      POSTGRES_USER: ${POSTGRES_USER:-estimator}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-estimator}
+      POSTGRES_DB: ${POSTGRES_DB:-estimator_web}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-estimator} -d ${POSTGRES_DB:-estimator_web}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Base de datos vectorial (pgvector) — datastore del servicio IA
+  # ---------------------------------------------------------------------------
+  # Postgres con pgvector para el subsistema de ingesta (Sesión 6) y el store
+  # vectorial (Sesión 8). Es una instancia DISTINTA a `postgres` (negocio) a
+  # propósito: no se mezcla el store vectorial con la BD de negocio.
+  vector-db:
+    image: pgvector/pgvector:pg16
+    container_name: estimador-cag-vector-db
+    environment:
+      POSTGRES_USER: ${VECTOR_DB_USER:-estimator}
+      POSTGRES_PASSWORD: ${VECTOR_DB_PASSWORD:-estimator}
+      POSTGRES_DB: ${VECTOR_DB_NAME:-estimator}
+    # Sesión 8 (directo) — tuning para builds de HNSW. Los builds paralelos
+    # usan memoria compartida, de ahí shm_size. Los valores son conservadores
+    # para desarrollo; en producción escalan con la RAM del host.
+    shm_size: 1gb
+    command: >
+      postgres
+      -c shared_buffers=512MB
+      -c effective_cache_size=1536MB
+      -c work_mem=64MB
+      -c maintenance_work_mem=512MB
+      -c max_parallel_maintenance_workers=2
+    volumes:
+      # OJO: la clave sigue siendo `estimator_postgres_data` aunque el servicio
+      # se llame ahora vector-db. Renombrarla crearía un volumen VACÍO y habría
+      # que re-ingestar el corpus (embeddings ya pagados).
+      - estimator_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${VECTOR_DB_USER:-estimator} -d ${VECTOR_DB_NAME:-estimator}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Redis Stack — cachés CAG (exacta + semántica) e idempotencia
+  # ---------------------------------------------------------------------------
+  # Tiene que ser redis-stack, no el redis normal: la caché semántica usa
+  # RediSearch para las consultas vectoriales y la imagen `redis:7-alpine` no
+  # trae ese módulo.
+  redis:
+    image: redis/redis-stack:7.4.0-v0
+    container_name: estimador-cag-redis
     restart: unless-stopped
     healthcheck:
-      test:
-        [
-          "CMD",
-          "python",
-          "-c",
-          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8501/_stcore/health').status == 200 else 1)",
-        ]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 15s
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
 
+  # ---------------------------------------------------------------------------
+  # Perfil de test (CI) — no arranca con `up` y no publica puertos
+  # ---------------------------------------------------------------------------
   test:
     profiles: ["test"]
     build:
@@ -102,85 +185,8 @@ services:
     env_file:
       - .env
 
-  postgres:
-    image: postgres:16-alpine
-    container_name: estimador-cag-postgres
-    environment:
-      POSTGRES_USER: estimator
-      POSTGRES_PASSWORD: estimator
-      POSTGRES_DB: estimator_web
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U estimator -d estimator_web"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 5s
-    restart: unless-stopped
-
-  estimator-postgres:
-    # Postgres con pgvector para el subsistema de ingesta (Sesión 6): tracking de
-    # jobs y mapping de PII. Es una instancia DISTINTA a `postgres` (cliente-web)
-    # a propósito: pgvector no debe mezclarse con la BD de negocio. El puerto del
-    # host es 5433 para no chocar con el 5432 de cliente-web.
-    image: pgvector/pgvector:pg16
-    container_name: estimador-cag-estimator-postgres
-    environment:
-      POSTGRES_USER: estimator
-      POSTGRES_PASSWORD: estimator
-      POSTGRES_DB: estimator
-    # Sesión 8 (directo) — tuning para builds de HNSW. Los builds paralelos
-    # usan memoria compartida, de ahí shm_size. Los valores son conservadores
-    # para desarrollo; en producción escalan con la RAM del host (regla rápida:
-    # shared_buffers ~25% de RAM, effective_cache_size ~75%, y
-    # maintenance_work_mem lo que necesite un build sin ahogar al resto).
-    shm_size: 1gb
-    command: >
-      postgres
-      -c shared_buffers=512MB
-      -c effective_cache_size=1536MB
-      -c work_mem=64MB
-      -c maintenance_work_mem=512MB
-      -c max_parallel_maintenance_workers=2
-    ports:
-      - "${ESTIMATOR_POSTGRES_PORT:-5433}:5432"
-    volumes:
-      - estimator_postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U estimator -d estimator"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 5s
-    restart: unless-stopped
-
-  cliente-web:
-    # Cliente de negocio (Node/Express+EJS) que consume la API y persiste en Postgres.
-    build:
-      context: ./cliente-web
-    image: estimador-cliente-web:latest
-    container_name: estimador-cag-cliente-web
-    environment:
-      ESTIMATOR_API_BASE_URL: http://api:8000
-      DATABASE_URL: postgres://estimator:estimator@postgres:5432/estimator_web
-      NODE_ENV: production
-      # Sesión 9: el wizard debe enviar las mismas claves que la API.
-      RAG_RETRIEVAL_API_KEY: ${RETRIEVAL_API_KEY:-dev-retrieval-key}
-      RAG_ESTIMATE_API_KEY: ${ESTIMATE_API_KEY:-dev-estimate-key}
-      RAG_TIMEOUT_MS: 120000
-      RAG_GENERATE_TIMEOUT_MS: 300000
-    depends_on:
-      api:
-        condition: service_started
-      postgres:
-        condition: service_healthy
-    ports:
-      - "${WEB_PORT:-3000}:3000"
-    restart: unless-stopped
-
 volumes:
+  # Se conservan los nombres previos a la S15 para no perder los datos ya
+  # existentes (el corpus ingestado en pgvector, sobre todo).
   postgres_data:
   estimator_postgres_data:
