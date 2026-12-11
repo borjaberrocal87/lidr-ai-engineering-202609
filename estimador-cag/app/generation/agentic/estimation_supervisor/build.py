@@ -38,10 +38,13 @@ from app.generation.agentic.estimation_agent.tools import (
 from app.generation.agentic.estimation_supervisor.agents import (
     make_budget_searcher,
     make_coherence_validator,
+    make_competitive_estimate_generator,
     make_estimate_generator,
     make_requirements_extractor,
+    persistence_agent,
 )
 from app.generation.agentic.estimation_supervisor.gate import human_review_gate
+from app.generation.agentic.estimation_supervisor.sandbox import verify_tool_grants
 from app.generation.agentic.estimation_supervisor.state import SupervisorState
 from app.generation.agentic.estimation_supervisor.supervisor import make_supervisor
 
@@ -53,13 +56,27 @@ def build_supervisor_graph(
     checkpointer: Any | None = None,
     max_steps: int | None = None,
     consensus_fn: ConsensusFn | None = None,
+    competitive: bool = False,
+    sandboxed: bool = False,
 ) -> Any:
     """Build and compile the supervisor graph.
 
     ``checkpointer`` persists state per ``thread_id`` (an ``AsyncPostgresSaver`` in
     the app, a ``MemorySaver`` in tests). It is REQUIRED for the human gate to
     resume: a ``None`` checkpointer compiles fine but cannot pause and come back.
+
+    Two S14-live variants, both OFF by default so the reference graph is unchanged:
+
+    * ``competitive`` swaps the ``estimate_generator`` node body for the two-estimator
+      competition (same node NAME, so the router, the dependency ladder and the
+      privilege table are untouched).
+    * ``sandboxed`` appends a ``persistence_agent`` after the gate — the one WRITE in
+      the system — so ``human_review_gate → persistence_agent → END``. The write is
+      guarded and the queued irreversible action is what forces the gate to pause.
     """
+
+    # Fail the startup, not a runtime call, if the grant table is inconsistent.
+    verify_tool_grants()
 
     settings = get_settings()
 
@@ -71,7 +88,16 @@ def build_supervisor_graph(
             temperature=settings.temperature,
         ),
         "budget_searcher": make_budget_searcher(backend),
-        "estimate_generator": make_estimate_generator(),
+        "estimate_generator": (
+            make_competitive_estimate_generator(
+                llm_wrapper,
+                model=settings.supervisor_competition_model,
+                temperature=settings.temperature,
+                max_tokens=settings.supervisor_competition_max_tokens,
+            )
+            if competitive
+            else make_estimate_generator()
+        ),
         "coherence_validator": make_coherence_validator(),
     }
 
@@ -107,7 +133,14 @@ def build_supervisor_graph(
         # Every specialist hands control BACK to the router. These return edges
         # are what make the graph cyclic — and what make the step budget mandatory.
         builder.add_edge(name, "supervisor")
-    builder.add_edge("human_review_gate", END)
+
+    if sandboxed:
+        # The write is a terminal leg AFTER the gate: the human pause authorises it.
+        builder.add_node("persistence_agent", cast(Any, persistence_agent))
+        builder.add_edge("human_review_gate", "persistence_agent")
+        builder.add_edge("persistence_agent", END)
+    else:
+        builder.add_edge("human_review_gate", END)
 
     return builder.compile(checkpointer=checkpointer)
 

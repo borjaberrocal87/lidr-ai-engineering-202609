@@ -217,6 +217,18 @@ class Settings(BaseSettings):
     supervisor_confidence_threshold: float = 0.6
     supervisor_min_grounded_ratio: float = 0.5
     supervisor_audit_args_preview_chars: int = 200
+    # Sesión 14 (en directo) — patrón de competición: dos estimadores con priores
+    # opuestos en paralelo + un sintetizador que devuelve un rango (nunca media).
+    # Apagado por defecto: el camino de referencia (consolidación determinista)
+    # no cambia. La divergencia aritmética penaliza el confidence de la puerta.
+    supervisor_competition_enabled: bool = False
+    supervisor_competition_model: str = "gpt-4o"
+    supervisor_competition_max_tokens: int = 2_048
+    supervisor_divergence_penalty: float = 0.4
+    # Sesión 14 (en directo) — sandboxing de escritura: un agente ``persistence_agent``
+    # con la tool irreversible ``save_estimate`` tras la puerta humana. La pausa
+    # humana es la autorización de la escritura sin vuelta atrás.
+    supervisor_persistence_enabled: bool = False
 
     # Retrieval: k candidatos, umbral de distancia coseno (menor = más similar)
     # y presupuesto de contexto en tokens.

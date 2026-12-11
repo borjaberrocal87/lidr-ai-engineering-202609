@@ -49,6 +49,48 @@ class SupervisorDecision(BaseModel):
 
 
 # --------------------------------------------------------------------------- #
+# Competition pattern (Session 14 LIVE)                                        #
+# --------------------------------------------------------------------------- #
+CompetitionStance = Literal["conservative", "aggressive"]
+SynthesisConfidence = Literal["low", "medium", "high"]
+
+
+class CompetitionProposal(BaseModel):
+    """One estimator's independent total in engineer-hours, plus its reasoning."""
+
+    stance: CompetitionStance = Field(
+        description="Which prior this estimator applied: 'conservative' or 'aggressive'."
+    )
+    total_hours: float = Field(ge=0, description="A single total in engineer-hours.")
+    assumptions: list[str] = Field(
+        default_factory=list, description="The assumptions the total rests on."
+    )
+    risks: list[str] = Field(
+        default_factory=list,
+        description="The risks being priced in (conservative) or accepted (aggressive).",
+    )
+    reasoning: str = Field(default="", description="One paragraph explaining the total.")
+
+
+class CompetitionSynthesis(BaseModel):
+    """The synthesizer's reconciled range — explicitly NOT an average."""
+
+    low: float = Field(ge=0, description="Low end of the honest uncertainty bracket.")
+    high: float = Field(ge=0, description="High end of the honest uncertainty bracket.")
+    assumptions: list[str] = Field(
+        default_factory=list, description="The few beliefs that most move the number."
+    )
+    open_questions: list[str] = Field(
+        default_factory=list,
+        description="Questions whose answers would collapse the range into a point estimate.",
+    )
+    confidence: SynthesisConfidence = Field(
+        description="Confidence in a single number, reflecting the spread."
+    )
+    reasoning: str = Field(default="", description="One paragraph explaining the bracket.")
+
+
+# --------------------------------------------------------------------------- #
 # HTTP contract                                                                #
 # --------------------------------------------------------------------------- #
 class SupervisorEstimateRequest(BaseModel):
@@ -112,6 +154,8 @@ class SupervisorRunState(BaseModel):
 
 
 __all__ = [
+    "CompetitionProposal",
+    "CompetitionSynthesis",
     "PendingHumanReview",
     "SupervisorDecision",
     "SupervisorEstimateRequest",

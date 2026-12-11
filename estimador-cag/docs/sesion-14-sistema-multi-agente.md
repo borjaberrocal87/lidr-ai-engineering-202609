@@ -303,3 +303,68 @@ que el grafo termina incluso con el router caído.
   agente, tool, outcome, digest de argumentos, duración), de modo que una ejecución
   se reconstruye desde el log. `scripts/run_supervisor_s14.py --violate` lo
   demuestra con una sonda que provoca una denegación sin matar el run.
+
+## Sesión 14 (en directo) — patrón de competición
+
+Dos estimadores con priores opuestos corren **en paralelo** (fan-out/fan-in en el
+mismo superstep) y un sintetizador convierte su desacuerdo en información. Módulo:
+`app/generation/agentic/estimation_supervisor/competition.py`.
+
+- `conservative_estimator` (risk-first) vs `aggressive_estimator` (reuse-first):
+  misma evidencia, criterios distintos. Ninguno ve la propuesta del otro.
+- `compute_divergence` es **aritmética pura** (`low`/`high`/`spread`/`ratio`/`level`),
+  sin LLM: "cuán incierto es esto" debe ser reproducible y unit-testable.
+- El **sintetizador** devuelve un **rango** `[low, high]` + supuestos + preguntas
+  abiertas. Prohibido promediar.
+- La divergencia se pliega en el `confidence` que lee la puerta
+  (`_apply_divergence_penalty`: `confidence -= supervisor_divergence_penalty * ratio`),
+  así una horquilla ancha puede disparar el gate **por sí sola**.
+
+Settings: `supervisor_competition_enabled` (off), `supervisor_competition_model`
+(`gpt-4o`), `supervisor_competition_max_tokens`, `supervisor_divergence_penalty`
+(`0.4`). `build_supervisor_graph(..., competitive=True)` intercambia el cuerpo del
+nodo `estimate_generator` (mismo nombre de nodo: el router y la escalera no cambian).
+
+## Sesión 14 (en directo) — sandboxing de escritura
+
+Mínimo privilegio cubría las **lecturas**; esto extiende la contención a la única
+**escritura** del sistema. Módulo:
+`app/generation/agentic/estimation_supervisor/sandbox.py`.
+
+1. **Grants con riesgo**: `TOOL_RISK` (READ/WRITE/IRREVERSIBLE) + `AGENT_TOOL_GRANTS`
+   (añade `persistence_agent` con `save_estimate`, IRREVERSIBLE). `verify_tool_grants()`
+   rompe el arranque ante un grant inconsistente.
+2. **`guard_action`** (puro): privilegio + validación de argumentos + **tenancy** (el
+   `estimation_id` de la acción debe coincidir con el run) + las irreversibles exigen
+   aprobación humana registrada.
+3. **Auditoría completa**: `execute_guarded` registra escrituras permitidas, denegadas
+   **y diferidas**, con digest SHA-256 y preview redactado.
+
+`build_supervisor_graph(..., sandboxed=True)` añade el `persistence_agent` tras la
+puerta (`human_review_gate → persistence_agent → END`): la pausa humana es la
+autorización de la escritura sin vuelta atrás. Un estimate **rechazado nunca se
+persiste** (queda `saved.error = "awaiting_human_approval"`). Setting:
+`supervisor_persistence_enabled` (off); cuando está activo, el validador marca
+`persist_requested` y la puerta añade un cuarto disparador.
+
+## Sesión 14 (en directo) — failure modes reproducibles
+
+Tres repros autocontenidas en `examples/session-14/failure_modes/`, cada una con
+síntoma/causa/fix y su test en `tests/test_supervisor_failure_modes.py`:
+
+- `routing_no_converge.py` — ping-pong del router hasta agotar el presupuesto de pasos
+  (falta el guard de re-visita `not _already_ran(...)`).
+- `state_clobber.py` — canal acumulador sin reducer (`operator.add`) pierde escrituras
+  en paralelo (`InvalidUpdateError`).
+- `interrupt_no_resume.py` — `interrupt()` que nunca reanuda por `thread_id` distinto
+  entre el invoke y el resume.
+
+## Tests del directo
+
+- `tests/test_supervisor_competition.py` (9 casos): aritmética de divergencia,
+  fan-out/fan-in paralelo, rango (no media) y la integración divergencia→gate.
+- `tests/test_supervisor_sandbox.py` (12 casos): verificación de grants, `guard_action`
+  (privilegio/tenancy/irreversible) y la pata end-to-end donde la pausa autoriza el
+  guardado.
+- `tests/test_supervisor_failure_modes.py` (6 casos): el antes/después de los tres
+  modos de fallo.
