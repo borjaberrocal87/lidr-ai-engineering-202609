@@ -164,7 +164,7 @@ compartir un único pipeline es trabajo futuro, no un requisito del refactor.
 
 - **Rutas HTTP**: `/api/v1/estimate`, `/sessions/*`, `/api/v1/ingestion/*`,
   `/api/v1/embeddings/ingest`, `/api/v1/search`, `/api/v1/config/models`. El cliente Node
-  (`cliente-web`) y Streamlit dependen de ellas y de la forma JSON de las respuestas.
+  (`business-backend`) y Streamlit dependen de ellas y de la forma JSON de las respuestas.
 - **Rutas S09** (nuevas, no rompen las anteriores): `/api/v1/retrieval/search`,
   `/api/v1/estimate/from-transcript` y `/api/v1/estimate/stages/*`.
 - **`GroundedEstimate`** (`generation/rag/schemas.py`): contrato de la estimación RAG, separado

@@ -32,11 +32,11 @@ persistencia por `thread_id` y observabilidad por nodo.
   tumbar el resto del servicio.
 - **Script** `scripts/run_graph_s13.py` con `--memory`, `--stub`, `--transcript`,
   `--estimation-id` y `--out`.
-- **UI** en `cliente-web/`: `graphEstimationClient.js`, `routes/graphEstimations.js`,
+- **UI** en `business-backend/`: `graphEstimationClient.js`, `routes/graphEstimations.js`,
   `views/graph-estimations/` con timeline de nodos (`_pipeline.ejs`), estimación y
   avisos (`_estimate.ejs`) y descarga del `run_text` en `.txt`.
 - **Tests**: `tests/test_graph_{state,nodes,build,endpoint}.py` (18 casos, con
-  dobles, sin red ni Postgres) y `cliente-web/test/graphEstimations.test.js`
+  dobles, sin red ni Postgres) y `business-backend/test/graphEstimations.test.js`
   (4 casos con supertest).
 
 **Qué se reutilizó de S9–S12** (sin reimplementar):
@@ -203,7 +203,7 @@ y medir el ahorro.
 ## Persistencia (checkpointer)
 
 Misma base de datos del proyecto (`estimator` en el contenedor
-`estimador-cag-estimator-postgres`); el checkpointer creó sus propias tablas, sin
+`estimador-cag-vector-db`); el checkpointer creó sus propias tablas, sin
 migración de Alembic:
 
 ```text
@@ -335,7 +335,7 @@ uv run python scripts/run_graph_s13.py --live --auto --memory \
     --transcript examples/session-12/sample_transcript_simple.txt
 ```
 
-En la web, `cliente-web` monta el wizard `/graph-estimations`: el arranque es en
+En la web, `business-backend` monta el wizard `/graph-estimations`: el arranque es en
 segundo plano, así que el panel de agentes en vivo aparece **desde el primer
 nodo** → gate 1 (estructura editable) → panel → gate 2 (estimación + informe de
 fiabilidad + overrides + propuesta opcional) → resultado y propuesta. El panel
@@ -348,4 +348,4 @@ en background.
   pausas en ambos gates, propuesta), `test_graph_state.py` (reducer keyed),
   `test_graph_agents.py` (helpers, actividad, personas) y `test_graph_endpoint.py`
   (start/resume/409/state/progress/stream/proposal).
-- Web: `cliente-web/test/graphEstimations.test.js` (wizard y mapeo de gates).
+- Web: `business-backend/test/graphEstimations.test.js` (wizard y mapeo de gates).

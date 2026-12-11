@@ -141,7 +141,7 @@ uv run python scripts/build_task_corpus.py --ingest
 
 La ingesta es idempotente: un 409 significa que el documento ya estaba.
 
-## 6. Wizard en `cliente-web`
+## 6. Wizard en `business-backend`
 
 Ruta base: `/rag-estimations` (Express + EJS + Tailwind).
 
@@ -174,7 +174,7 @@ uv run pytest
 uv run ruff check .
 uv run mypy app
 
-cd cliente-web
+cd business-backend
 npm test
 npm run build:css
 ```
@@ -190,8 +190,8 @@ Cobertura S09:
 - `tests/test_rag_security.py`
 - `tests/test_rag_stages.py`
 - `tests/test_task_corpus.py`
-- `cliente-web/test/ragEstimationClient.test.js`
-- `cliente-web/test/ragEstimations.test.js`
+- `business-backend/test/ragEstimationClient.test.js`
+- `business-backend/test/ragEstimations.test.js`
 
 ## 8. Límites y siguientes pasos
 
