@@ -25,8 +25,8 @@ services:
   # Backend de negocio (Node/Express+EJS) — único punto de entrada público
   # ---------------------------------------------------------------------------
   business-backend:
-    build: ./cliente-web
-    image: estimador-cliente-web:latest
+    build: ./business-backend
+    image: estimador-business-backend:latest
     container_name: estimador-cag-business-backend
     environment:
       ESTIMATOR_API_BASE_URL: http://ai-service:8000
@@ -63,7 +63,7 @@ services:
   # X-Service-Token en todo salvo /health y /docs.
   ai-service:
     build:
-      context: .
+      context: ./ai-service
       target: runtime
     image: estimador-cag:latest
     container_name: estimador-cag-ai-service
@@ -179,7 +179,7 @@ services:
   test:
     profiles: ["test"]
     build:
-      context: .
+      context: ./ai-service
       target: test
     image: estimador-cag:test
     env_file:

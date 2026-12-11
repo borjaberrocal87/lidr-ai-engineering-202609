@@ -10,10 +10,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 test("el corpus del cliente coincide con el del backend", () => {
   const backend = JSON.parse(
-    readFileSync(join(here, "..", "..", "data", "budgets_sample.json"), "utf8"),
+    readFileSync(join(here, "..", "..", "ai-service", "data", "budgets_sample.json"), "utf8"),
   );
   const backendQueries = JSON.parse(
-    readFileSync(join(here, "..", "..", "data", "test_queries.json"), "utf8"),
+    readFileSync(join(here, "..", "..", "ai-service", "data", "test_queries.json"), "utf8"),
   );
 
   assert.deepEqual(loadBudgets(), backend);

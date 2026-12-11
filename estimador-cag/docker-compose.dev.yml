@@ -11,10 +11,10 @@
 services:
   business-backend:
     volumes:
-      - ./cliente-web/src:/app/src
-      - ./cliente-web/views:/app/views
-      - ./cliente-web/public:/app/public
-      - ./cliente-web/migrations:/app/migrations
+      - ./business-backend/src:/app/src
+      - ./business-backend/views:/app/views
+      - ./business-backend/public:/app/public
+      - ./business-backend/migrations:/app/migrations
     command: ["node", "--watch", "src/server.js"]
 
   ai-service:
@@ -23,13 +23,13 @@ services:
       # verifica que este puerto NO existe en el compose estricto.
       - "8000:8000"
     volumes:
-      - ./app:/app/app
-      - ./frontend:/app/frontend
-      - ./tests:/app/tests
-      - ./data:/app/data
-      - ./scripts:/app/scripts
-      - ./alembic:/app/alembic
-      - ./alembic.ini:/app/alembic.ini
+      - ./ai-service/app:/app/app
+      - ./ai-service/frontend:/app/frontend
+      - ./ai-service/tests:/app/tests
+      - ./ai-service/data:/app/data
+      - ./ai-service/scripts:/app/scripts
+      - ./ai-service/alembic:/app/alembic
+      - ./ai-service/alembic.ini:/app/alembic.ini
     command:
       [
         "sh",
@@ -41,7 +41,7 @@ services:
     # La UI Streamlit vive SOLO aquí: el backend de negocio es el único punto
     # de entrada público del compose estricto.
     build:
-      context: .
+      context: ./ai-service
       target: runtime
     image: estimador-cag:latest
     container_name: estimador-cag-ui

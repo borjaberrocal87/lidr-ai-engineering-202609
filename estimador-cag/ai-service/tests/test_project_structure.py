@@ -9,9 +9,13 @@ from pathlib import Path
 
 import pytest
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+# Sesión 15 — el servicio IA vive en `ai-service/` dentro del repo. Hay dos
+# raíces: la del servicio (donde vive `app/`, `tests/`, `pyproject.toml`, ...)
+# y la del repo (donde viven `docs/`, `README.md`, `.env.example`, ...).
+SERVICE_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = SERVICE_ROOT.parent
 
-REQUIRED_PATHS = (
+SERVICE_PATHS = (
     "app/__init__.py",
     "app/main.py",
     "app/config.py",
@@ -156,12 +160,16 @@ REQUIRED_PATHS = (
     "evals/metrics.py",
     "evals/run.py",
     "evals/golden_dataset.json",
+    "tests/test_layering.py",
+    "pyproject.toml",
+)
+
+# Rutas del nivel repo (raíz del proyecto, fuera de `ai-service/`).
+REPO_PATHS = (
     "docs/patron-actor-critic-boss.md",
     "docs/evals-golden-dataset.md",
     "docs/persistencia-pgvector-busqueda-semantica-sesion-08.md",
     "ARQUITECTURA.md",
-    "tests/test_layering.py",
-    "pyproject.toml",
     "README.md",
     ".env.example",
     ".gitignore",
@@ -169,9 +177,11 @@ REQUIRED_PATHS = (
 
 
 def test_required_paths_exist() -> None:
-    missing = [path for path in REQUIRED_PATHS if not (PROJECT_ROOT / path).exists()]
+    missing_service = [p for p in SERVICE_PATHS if not (SERVICE_ROOT / p).exists()]
+    missing_repo = [p for p in REPO_PATHS if not (REPO_ROOT / p).exists()]
 
-    assert not missing, f"Faltan rutas requeridas en la estructura: {missing}"
+    assert not missing_service, f"Faltan rutas del servicio IA: {missing_service}"
+    assert not missing_repo, f"Faltan rutas del repo: {missing_repo}"
 
 
 def test_app_exposes_expected_entrypoints() -> None:
@@ -206,8 +216,7 @@ def test_app_exposes_expected_entrypoints() -> None:
 
 def test_env_file_is_gitignored() -> None:
     entries = {
-        line.strip()
-        for line in (PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+        line.strip() for line in (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     }
 
     assert ".env" in entries
@@ -217,7 +226,7 @@ def _tracked_files() -> list[str]:
     try:
         result = subprocess.run(
             ["git", "ls-files", "."],
-            cwd=PROJECT_ROOT,
+            cwd=REPO_ROOT,
             capture_output=True,
             text=True,
             check=True,

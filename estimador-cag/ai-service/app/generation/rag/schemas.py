@@ -750,7 +750,7 @@ class AgentOverrides(BaseModel):
     """Ajustes del agente que puede aportar un perfil (Sesión 12).
 
     Todos opcionales: un knob ausente cae al valor por defecto del servicio. Es
-    el mismo ``config_payload`` que guarda el perfil de agente del cliente-web.
+    el mismo ``config_payload`` que guarda el perfil de agente del business-backend.
     """
 
     model_config = ConfigDict(extra="forbid")

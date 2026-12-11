@@ -1,4 +1,4 @@
-# cliente-web
+# business-backend
 
 Cliente de negocio del estimador: una app **Node/Express + EJS** que ofrece el formulario, persiste las estimaciones en **Postgres** y consume la API FastAPI (`estimador-cag`) por HTTP. Nunca habla directamente con OpenAI/Anthropic: las claves viven solo en el backend Python.
 
@@ -40,7 +40,7 @@ DATABASE_URL=postgres://estimator:estimator@localhost:5432/estimator_web npm run
 ## Estructura
 
 ```
-cliente-web/
+business-backend/
 ├── src/
 │   ├── server.js            # Arranque: migra Postgres y levanta Express
 │   ├── app.js               # createApp({ repo, estimator, ingestion }) (inyección para tests)
@@ -127,7 +127,7 @@ Documentación completa de ambas funcionalidades:
 
 ## Docker
 
-El servicio `business-backend` (esta carpeta `cliente-web/`) y `postgres` están definidos en el `docker-compose.yml` del proyecto padre. Desde `estimador-cag/`:
+El servicio `business-backend` (esta carpeta `business-backend/`) y `postgres` están definidos en el `docker-compose.yml` del proyecto padre. Desde `estimador-cag/`:
 
 ```bash
 docker compose up --build -d

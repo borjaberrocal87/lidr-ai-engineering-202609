@@ -127,6 +127,6 @@ const app = createApp({
 
 app.listen(config.port, () => {
   console.log(
-    `cliente-web escuchando en http://localhost:${config.port} (API: ${config.estimatorApiBaseUrl})`,
+    `business-backend escuchando en http://localhost:${config.port} (API: ${config.estimatorApiBaseUrl})`,
   );
 });

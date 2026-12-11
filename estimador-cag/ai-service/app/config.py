@@ -5,7 +5,12 @@ from typing import Literal
 from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Sesión 15 — el servicio IA vive en `ai-service/`: BASE_DIR apunta ahí (los
+# datos del catálogo y el corpus se resuelven relativos a este directorio).
 BASE_DIR = Path(__file__).resolve().parent.parent
+# El `.env` es único y compartido (compose + servicio): vive en la raíz del
+# repo, un nivel por encima de `ai-service/`.
+ENV_FILE = BASE_DIR.parent / ".env"
 
 APP_NAME = "Estimador de Software CAG"
 DEFAULT_MODELS = {
@@ -30,7 +35,7 @@ def reveal_secret(value: SecretStr | str | None) -> str | None:
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=BASE_DIR / ".env",
+        env_file=ENV_FILE,
         env_file_encoding="utf-8",
         extra="ignore",
     )
