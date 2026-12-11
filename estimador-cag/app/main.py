@@ -24,7 +24,8 @@ from app.api import (
 from app.api import config as config_router
 from app.api.embeddings import router as embeddings_router
 from app.api.rate_limiting import limiter, rate_limit_handler
-from app.config import APP_NAME, settings
+from app.api.security import verify_service_token
+from app.config import APP_NAME, reveal_secret, settings
 from app.foundation.observability.logging import configure_logging
 
 configure_logging()
@@ -41,6 +42,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     _app.state.graph = None
     _app.state.graph_activity = None
     _app.state.supervisor_graph = None
+
+    # Sesión 15 — sin token de servicio el middleware queda desactivado: cómodo
+    # en local y tests, pero un despliegue sin él debe ser ruidoso.
+    if not reveal_secret(settings.ai_service_token):
+        log.warning("service_token.disabled", hint="set AI_SERVICE_TOKEN in production")
 
     try:
         from app.dependencies import get_catalog
@@ -165,6 +171,12 @@ async def request_context(
     response.headers["X-Request-ID"] = request_id
     return response
 
+
+# Sesión 15 — token de servicio (capa 1). Se registra DESPUÉS del
+# request_context para que los 401 también lleguen con X-Request-ID y dentro
+# de la pila que Logfire instrumenta (el comentario de `configure_logfire`
+# arriba explica por qué el orden de los middlewares importa).
+app.middleware("http")(verify_service_token)
 
 app.include_router(estimations.router, prefix="/api/v1", tags=["estimations"])
 app.include_router(sessions.router, prefix="/api/v1")
