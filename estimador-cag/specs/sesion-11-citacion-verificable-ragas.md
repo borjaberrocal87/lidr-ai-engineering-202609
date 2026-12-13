@@ -131,20 +131,20 @@ plan de consulta, vigencia, reranking, estructura sin horas y consenso de horas 
   curl -s http://localhost:8000/health | jq
   ```
 
-  El servicio `api` aplica `alembic upgrade head` al arrancar. Si `/health` no responde, no
+  El servicio `ai-service` aplica `alembic upgrade head` al arrancar. Si `/health` no responde, no
   empieces.
 
 - Corpus base ingerido de forma idempotente:
 
   ```bash
-  docker compose run --rm api python scripts/query_examples.py
+  docker compose run --rm ai-service python scripts/query_examples.py
   ```
 
   Debes tener los **17 presupuestos / 60 chunks** de `data/budgets_sample.json`. Para el consenso de
   horas hace falta además el corpus task-level:
 
   ```bash
-  docker compose run --rm api python scripts/build_task_corpus.py --ingest
+  docker compose run --rm ai-service python scripts/build_task_corpus.py --ingest
   ```
 
   El golden set de esta sesión se evalúa solo sobre `chunk_type="budget_component"`, para que la
@@ -184,7 +184,7 @@ plan de consulta, vigencia, reranking, estructura sin horas y consenso de horas 
 - Cambios en retrieval, reranking, multifuente, enrutado, plan de consulta o vigencia.
 - Cambios en el corpus o re-ingesta masiva.
 - Un modelo de estimación nuevo, un endpoint nuevo o una migración Alembic.
-- Cambios en la UI, en `cliente-web/` o en el wizard.
+- Cambios en la UI, en `business-backend/` o en el wizard.
 - Fine-tuning del juez, comparación de modelos de RAGAS o métricas adicionales.
 - Cambiar el contrato HTTP de forma incompatible: `sources` y `has_match` siguen existiendo.
 - Copiar literalmente el repo de referencia. La spec adapta nombres, rutas y contratos a este repo.

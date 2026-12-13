@@ -33,7 +33,7 @@ Al terminar tendrás:
   propio `node_runs` con nombre y duración de cada nodo, para que la timeline sea visible sin
   depender de que Logfire esté configurado.
 - Un script CLI (`scripts/run_graph_s13.py`) con modos `--memory` y `--stub`, una UI en
-  `cliente-web/` con la timeline de nodos, y `docs/sesion-13-grafo-langgraph.md` con la traza real
+  `business-backend/` con la timeline de nodos, y `docs/sesion-13-grafo-langgraph.md` con la traza real
   de la ejecución de entrega sobre `sample_transcript_complex.txt`.
 
 El directo parte de aquí: paralelizar `search_budgets` con la Send API, robustez (reintentos,
@@ -134,7 +134,7 @@ tests y el documento con **nuestra** traza real.
   correlacionados con la petición HTTP igual que los del pipeline RAG.
 - `examples/session-12/offline_budget_stub.py` — el stub offline de recuperación: el modo `--stub`
   del script lo reutiliza para depurar sin Docker/Postgres.
-- `cliente-web/src/agentEstimationClient.js` + `routes/agentEstimations.js` +
+- `business-backend/src/agentEstimationClient.js` + `routes/agentEstimations.js` +
   `views/agent-estimations/` — patrón exacto que replica la UI del grafo (cliente HTTP, rutas,
   vistas con parciales, descarga de la ejecución en `.txt`, test con supertest).
 - `tests/test_agent_runner.py` — estilo de tests con dobles guionizados, sin red.
@@ -171,8 +171,8 @@ tests y el documento con **nuestra** traza real.
   `historical_task`):
 
   ```bash
-  docker compose run --rm api python scripts/query_examples.py
-  docker compose run --rm api python scripts/build_task_corpus.py --ingest
+  docker compose run --rm ai-service python scripts/query_examples.py
+  docker compose run --rm ai-service python scripts/build_task_corpus.py --ingest
   ```
 
 - Clave de OpenAI en `.env` (`OPEN_AI_KEY`): sin clave no hay extracción ni clasificación; los
@@ -204,13 +204,13 @@ tests y el documento con **nuestra** traza real.
   estimation_id` (uuid4 si no viene) y respuesta con `run_text` renderizado en servidor.
 - Script CLI `scripts/run_graph_s13.py` con `--transcript`, `--estimation-id`, `--memory`,
   `--stub` y `--out`.
-- UI en `cliente-web/`: `src/graphEstimationClient.js`, `src/routes/graphEstimations.js`
+- UI en `business-backend/`: `src/graphEstimationClient.js`, `src/routes/graphEstimations.js`
   (`GET /graph-estimations/new`, `POST /graph-estimations`), `views/graph-estimations/` con
   `new.ejs`, `show.ejs`, `_pipeline.ejs` (timeline de `node_runs`) y `_estimate.ejs`, enlace en el
   header y botón de descarga de `run_text` en `.txt`.
 - Tests planos: `tests/test_graph_state.py`, `tests/test_graph_nodes.py`,
   `tests/test_graph_build.py`, `tests/test_graph_endpoint.py` (+ `test/graphEstimations.test.js`
-  en `cliente-web`).
+  en `business-backend`).
 - `docs/sesion-13-grafo-langgraph.md` con la ejecución real sobre
   `sample_transcript_complex.txt` y `examples/session-13/trace_complex.txt` con la misma traza.
 
@@ -502,7 +502,7 @@ un span por nodo: enlázala en el doc.
 
 ### Paso 8 — UI
 
-En `cliente-web/`, replicando el patrón de `agent-estimations` de S12:
+En `business-backend/`, replicando el patrón de `agent-estimations` de S12:
 
 - `src/graphEstimationClient.js` — `HttpGraphEstimationClient` con el mismo estilo que
   `agentEstimationClient.js`: `fetch` nativo con timeout (`GRAPH_TIMEOUT_MS`, default 300000: el
@@ -549,7 +549,7 @@ Planos, con dobles, sin red ni Postgres:
 - `tests/test_graph_endpoint.py` — con dependency overrides / app de prueba: `app.state.graph` a
   `None` → 503; grafo falso → 200 con cuerpo coherente (`status`, `estimate`, `node_runs`,
   `run_text`).
-- `cliente-web/test/graphEstimations.test.js` — node:test + supertest contra `createApp` con un
+- `business-backend/test/graphEstimations.test.js` — node:test + supertest contra `createApp` con un
   `fakeClient()`: GET del formulario, transcripción corta → re-render con error, ejecución
   correcta → 200 con la timeline y el botón de descarga.
 
@@ -583,7 +583,7 @@ importa `app.generation.rag`).
 - `app/api/graph_estimation.py` con `POST /api/v1/graph/estimate/from-transcript` y su registro.
 - `scripts/run_graph_s13.py`.
 - `examples/session-13/trace_complex.txt` con la traza de la ejecución de entrega.
-- UI en `cliente-web/` (cliente, rutas, vistas, header, descarga) y su test.
+- UI en `business-backend/` (cliente, rutas, vistas, header, descarga) y su test.
 - `tests/test_graph_state.py`, `tests/test_graph_nodes.py`, `tests/test_graph_build.py`,
   `tests/test_graph_endpoint.py`.
 - `docs/sesion-13-grafo-langgraph.md` con la evidencia real.
@@ -607,7 +607,7 @@ Con `sample_transcript_complex.txt`, camino real (Postgres + retrieval), en orde
 - [ ] La transcripción compleja produce **más de un componente** y `budget_matches` acumula
       matches de varios componentes (el caso del enunciado).
 - [ ] `uv run pytest`, `ruff` y `mypy` en verde, incluido `tests/test_layering.py` sin cambios; y
-      `npm test` en `cliente-web` en verde.
+      `npm test` en `business-backend` en verde.
 
 ## Checklist de verificación
 

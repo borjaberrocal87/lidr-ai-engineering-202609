@@ -1,0 +1,81 @@
+# =============================================================================
+# Override de DESARROLLO (Sesión 15)
+# =============================================================================
+#     docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+#
+# Devuelve lo que el compose estricto quita a propósito: puertos publicados,
+# bind mounts y hot reload. Este fichero NO es la referencia de despliegue:
+# publica puertos que en producción serían un agujero (pgvector y el servicio
+# IA expuestos al host). El entregable es docker-compose.yml.
+
+services:
+  business-backend:
+    volumes:
+      - ./business-backend/src:/app/src
+      - ./business-backend/views:/app/views
+      - ./business-backend/public:/app/public
+      - ./business-backend/migrations:/app/migrations
+    command: ["node", "--watch", "src/server.js"]
+
+  ai-service:
+    ports:
+      # SOLO en desarrollo: la comprobación 3 de docs/deployment-local.md
+      # verifica que este puerto NO existe en el compose estricto.
+      - "8000:8000"
+    volumes:
+      - ./ai-service/app:/app/app
+      - ./ai-service/frontend:/app/frontend
+      - ./ai-service/tests:/app/tests
+      - ./ai-service/data:/app/data
+      - ./ai-service/scripts:/app/scripts
+      - ./ai-service/alembic:/app/alembic
+      - ./ai-service/alembic.ini:/app/alembic.ini
+    command:
+      [
+        "sh",
+        "-c",
+        "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload",
+      ]
+
+  ui:
+    # La UI Streamlit vive SOLO aquí: el backend de negocio es el único punto
+    # de entrada público del compose estricto.
+    build:
+      context: ./ai-service
+      target: runtime
+    image: estimador-cag:latest
+    container_name: estimador-cag-ui
+    env_file:
+      - .env
+    environment:
+      # El frontend habla con la API por la red interna de Compose.
+      API_BASE_URL: http://ai-service:8000
+    depends_on:
+      ai-service:
+        condition: service_healthy
+    command:
+      [
+        "streamlit",
+        "run",
+        "frontend/streamlit_app.py",
+        "--server.address=0.0.0.0",
+        "--server.port=8501",
+        "--server.headless=true",
+      ]
+    ports:
+      - "${UI_PORT:-8501}:8501"
+    restart: unless-stopped
+
+  postgres:
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+
+  vector-db:
+    ports:
+      # 5433: el puerto histórico del proyecto para la base con pgvector.
+      - "${ESTIMATOR_POSTGRES_PORT:-5433}:5432"
+
+  redis:
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+      - "${REDISINSIGHT_PORT:-8001}:8001" # RedisInsight (caché semántica)

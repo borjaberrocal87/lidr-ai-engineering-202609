@@ -26,16 +26,16 @@ documento se ejecutan **desde `estimador-cag/`** y con el stack levantado:
 
 ```bash
 docker compose up -d --build
-docker compose exec api alembic upgrade head
+docker compose exec ai-service alembic upgrade head
 ```
 
 | Script | Comando | Qué comprueba |
 |---|---|---|
-| `baseline_latency` | `docker compose exec api python -m scripts.rag_ops.baseline_latency` | Latencia SQL pura de las 5 consultas de referencia, sin contar el embedding. Es el baseline antes de HNSW y la comparación después. |
-| `ef_search_sweep` | `docker compose exec api python -m scripts.rag_ops.ef_search_sweep` | Barre `hnsw.ef_search`, mide recall@k contra la verdad de fondo y marca el valor recomendado. |
-| `index_compare` | `docker compose exec api python -m scripts.rag_ops.index_compare` | Compara índice vectorial completo vs halfvec: top-k, overlap y latencia. Verifica con `EXPLAIN` qué índice usa cada plan. |
-| `index_status` | `docker compose exec api python -m scripts.rag_ops.index_status` | Tamaño, tipo, `idx_scan`, último uso y operator class de cada índice de `chunks`. |
-| `corpus_seed` | `docker compose exec api python -m scripts.rag_ops.corpus_seed 100` | Inserta chunks sintéticos con embeddings reales. Con `100` sirve para mantenimiento; `30000` es el preflight opcional. |
+| `baseline_latency` | `docker compose exec ai-service python -m scripts.rag_ops.baseline_latency` | Latencia SQL pura de las 5 consultas de referencia, sin contar el embedding. Es el baseline antes de HNSW y la comparación después. |
+| `ef_search_sweep` | `docker compose exec ai-service python -m scripts.rag_ops.ef_search_sweep` | Barre `hnsw.ef_search`, mide recall@k contra la verdad de fondo y marca el valor recomendado. |
+| `index_compare` | `docker compose exec ai-service python -m scripts.rag_ops.index_compare` | Compara índice vectorial completo vs halfvec: top-k, overlap y latencia. Verifica con `EXPLAIN` qué índice usa cada plan. |
+| `index_status` | `docker compose exec ai-service python -m scripts.rag_ops.index_status` | Tamaño, tipo, `idx_scan`, último uso y operator class de cada índice de `chunks`. |
+| `corpus_seed` | `docker compose exec ai-service python -m scripts.rag_ops.corpus_seed 100` | Inserta chunks sintéticos con embeddings reales. Con `100` sirve para mantenimiento; `30000` es el preflight opcional. |
 
 `common.py` no es un script: concentra las consultas de referencia, el formateo
 de tablas y las estadísticas de latencia.
@@ -43,8 +43,8 @@ de tablas y las estadísticas de latencia.
 ### `baseline_latency`
 
 ```bash
-docker compose exec api python -m scripts.rag_ops.baseline_latency
-docker compose exec api python -m scripts.rag_ops.baseline_latency --runs 5
+docker compose exec ai-service python -m scripts.rag_ops.baseline_latency
+docker compose exec ai-service python -m scripts.rag_ops.baseline_latency --runs 5
 ```
 
 **Qué comprueba.** Aísla el coste del `SELECT` de k-NN: el embedding se paga una
@@ -62,7 +62,7 @@ chunks para que el efecto sea medible.
 ### `ef_search_sweep`
 
 ```bash
-docker compose exec api python -m scripts.rag_ops.ef_search_sweep
+docker compose exec ai-service python -m scripts.rag_ops.ef_search_sweep
 ```
 
 **Qué comprueba.** Primero calcula la verdad de fondo con
@@ -81,7 +81,7 @@ número que se lleva al entregable.
 ### `index_compare`
 
 ```bash
-docker compose exec api python -m scripts.rag_ops.index_compare
+docker compose exec ai-service python -m scripts.rag_ops.index_compare
 ```
 
 **Qué comprueba.** Ejecuta las mismas queries contra el índice completo y
@@ -98,8 +98,8 @@ existe o el planner no lo está usando.
 ### `index_status`
 
 ```bash
-docker compose exec api python -m scripts.rag_ops.index_status
-docker compose exec api python -m scripts.rag_ops.index_status --json
+docker compose exec ai-service python -m scripts.rag_ops.index_status
+docker compose exec ai-service python -m scripts.rag_ops.index_status --json
 ```
 
 **Qué comprueba.** Estado de todos los índices de `chunks`: tipo (`btree`, `gin`,
@@ -117,11 +117,11 @@ reindexar).
 
 ```bash
 # Demo de mantenimiento: 100 chunks
-docker compose exec api python -m scripts.rag_ops.corpus_seed 100
+docker compose exec ai-service python -m scripts.rag_ops.corpus_seed 100
 
 # Preflight opcional: primero simula, luego ejecuta si asumes el coste
-docker compose exec api python -m scripts.rag_ops.corpus_seed 30000 --dry-run
-docker compose exec api python -m scripts.rag_ops.corpus_seed 30000
+docker compose exec ai-service python -m scripts.rag_ops.corpus_seed 30000 --dry-run
+docker compose exec ai-service python -m scripts.rag_ops.corpus_seed 30000
 ```
 
 **Qué comprueba.** Genera textos variados a partir de plantillas, los embebe
@@ -141,42 +141,42 @@ del baseline si quieres que el sequential scan sea medible.
 
 ```bash
 # 0. Corpus real ingestado (idempotente)
-docker compose exec api python scripts/query_examples.py
+docker compose exec ai-service python scripts/query_examples.py
 
 # 1. Baseline sin índice
-docker compose exec api python -m scripts.rag_ops.baseline_latency
+docker compose exec ai-service python -m scripts.rag_ops.baseline_latency
 
 # 2. Crear HNSW
-docker compose exec -T estimator-postgres psql -U estimator -d estimator \
+docker compose exec -T vector-db psql -U estimator -d estimator \
   < scripts/rag_ops/sql/01_hnsw.sql
 
 # 3. Repetir baseline y demostrar el antipatrón
-docker compose exec api python -m scripts.rag_ops.baseline_latency
-docker compose exec -T estimator-postgres psql -U estimator -d estimator \
+docker compose exec ai-service python -m scripts.rag_ops.baseline_latency
+docker compose exec -T vector-db psql -U estimator -d estimator \
   < scripts/rag_ops/sql/02_operador_vs_indice.sql
 
 # 4. Elegir ef_search
-docker compose exec api python -m scripts.rag_ops.ef_search_sweep
+docker compose exec ai-service python -m scripts.rag_ops.ef_search_sweep
 
 # 5. Crear halfvec y comparar
-docker compose exec -T estimator-postgres psql -U estimator -d estimator \
+docker compose exec -T vector-db psql -U estimator -d estimator \
   < scripts/rag_ops/sql/03_halfvec.sql
-docker compose exec api python -m scripts.rag_ops.index_compare
+docker compose exec ai-service python -m scripts.rag_ops.index_compare
 
 # 6. Pasar la API a halfvec (solo si el índice existe)
 #    SEARCH_USE_HALFVEC=true en .env
-docker compose up -d --force-recreate api
-docker compose exec api python -m scripts.rag_ops.index_status
+docker compose up -d --force-recreate ai-service
+docker compose exec ai-service python -m scripts.rag_ops.index_status
 
 # 7. Mantenimiento y monitorización
-docker compose exec api python -m scripts.rag_ops.corpus_seed 100
-docker compose exec -T estimator-postgres psql -U estimator -d estimator \
+docker compose exec ai-service python -m scripts.rag_ops.corpus_seed 100
+docker compose exec -T vector-db psql -U estimator -d estimator \
   < scripts/rag_ops/sql/05_mantenimiento.sql
-docker compose exec -T estimator-postgres psql -U estimator -d estimator \
+docker compose exec -T vector-db psql -U estimator -d estimator \
   < scripts/rag_ops/sql/04_monitorizacion.sql
 
 # 8. Revertir el ensayo (conserva el preflight)
-docker compose exec -T estimator-postgres psql -U estimator -d estimator \
+docker compose exec -T vector-db psql -U estimator -d estimator \
   -v keep_synthetic=30000 < scripts/rag_ops/sql/99_reversion.sql
 ```
 
@@ -184,7 +184,7 @@ docker compose exec -T estimator-postgres psql -U estimator -d estimator \
 
 | Archivo | Qué comprueba | Comando |
 |---|---|---|
-| `01_hnsw.sql` | Estado previo sin índice vectorial, creación de HNSW (`m=16`, `ef_construction=128`, `vector_cosine_ops`) y tamaño final. | `docker compose exec -T estimator-postgres psql -U estimator -d estimator < scripts/rag_ops/sql/01_hnsw.sql` |
+| `01_hnsw.sql` | Estado previo sin índice vectorial, creación de HNSW (`m=16`, `ef_construction=128`, `vector_cosine_ops`) y tamaño final. | `docker compose exec -T vector-db psql -U estimator -d estimator < scripts/rag_ops/sql/01_hnsw.sql` |
 | `02_operador_vs_indice.sql` | Que `<=>` usa el índice y `<->` cae a seq scan sin error; diagnóstico por `idx_scan`. | `... < scripts/rag_ops/sql/02_operador_vs_indice.sql` |
 | `03_halfvec.sql` | Que el índice de expresión existe, ocupa ~la mitad y responde a la query casteada. | `... < scripts/rag_ops/sql/03_halfvec.sql` |
 | `04_monitorizacion.sql` | Uso de índices, filas vivas/muertas y operator class de cada índice vectorial. | `... < scripts/rag_ops/sql/04_monitorizacion.sql` |
@@ -213,7 +213,7 @@ Para volver al índice completo:
 SEARCH_USE_HALFVEC=false
 ```
 
-y recrea el contenedor `api`.
+y recrea el contenedor `ai-service`.
 
 ## Preflight de 30.000 chunks
 
@@ -223,10 +223,10 @@ de embeddings (aproximadamente **$0,03** con `text-embedding-3-small`) y tarda
 
 ```bash
 # 1. Simulación: cuenta chunks, tokens y coste sin llamar a OpenAI
-docker compose exec api python -m scripts.rag_ops.corpus_seed 30000 --dry-run
+docker compose exec ai-service python -m scripts.rag_ops.corpus_seed 30000 --dry-run
 
 # 2. Ejecución real (solo si asumes el coste)
-docker compose exec api python -m scripts.rag_ops.corpus_seed 30000
+docker compose exec ai-service python -m scripts.rag_ops.corpus_seed 30000
 ```
 
 Los 30.000 chunks se conservan al revertir para no volver a pagar los
@@ -283,4 +283,4 @@ producto.
 | Halfvec más lento que vector | Flag activo sin índice halfvec | Deja `SEARCH_USE_HALFVEC=false` o crea el índice. |
 | `corpus_seed` dice que el documento ya existe | Ejecución previa del mismo `source_path` | Usa `--reset` o cambia `--source-path`. |
 | `99_reversion.sql` falla con meta-comandos | Se ejecutó con un cliente que no es psql | Ejecútalo con `psql`, como indican los comandos. |
-| `no hay cliente de embeddings configurado` | Falta `OPEN_AI_KEY` o endpoint propio | Configura `.env` y recrea `api`. |
+| `no hay cliente de embeddings configurado` | Falta `OPEN_AI_KEY` o endpoint propio | Configura `.env` y recrea `ai-service`. |

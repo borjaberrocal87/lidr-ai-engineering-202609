@@ -159,23 +159,23 @@ RAG_STRUCTURE_TIMEOUT_SECONDS=180
 
 ```bash
 # 1. Migrar el esquema
-docker compose run --rm api alembic upgrade head
+docker compose run --rm ai-service alembic upgrade head
 
 # 2. Ingerir presupuestos
-docker compose run --rm api python scripts/query_examples.py
+docker compose run --rm ai-service python scripts/query_examples.py
 
 # 3. Ingerir transcripciones y documentación técnica
-docker compose run --rm api python scripts/build_multi_index_corpus.py
+docker compose run --rm ai-service python scripts/build_multi_index_corpus.py
 
 # 4. Generar e ingerir el corpus de tareas
-docker compose run --rm api python scripts/build_task_corpus.py --ingest
+docker compose run --rm ai-service python scripts/build_task_corpus.py --ingest
 
 # 5. Evaluar (smoke barato: 1 consulta, 1 configuración, 1 repetición)
-docker compose run --rm api python scripts/eval_retrieval_s10.py \
+docker compose run --rm ai-service python scripts/eval_retrieval_s10.py \
   --queries 1 --configs A --runs 1
 
 # 5b. Barrido completo A-H (consume LLM en F/G/H)
-docker compose run --rm api python scripts/eval_retrieval_s10.py
+docker compose run --rm ai-service python scripts/eval_retrieval_s10.py
 ```
 
 ## Matriz de decisión

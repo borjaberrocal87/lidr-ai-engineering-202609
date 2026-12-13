@@ -15,12 +15,12 @@ chunks recuperados.
 flowchart TB
     subgraph FE["① Frontend / presentación"]
         Streamlit["frontend/streamlit_app.py<br/>UI conversacional Streamlit"]
-        WebViews["cliente-web/views<br/>EJS: estimación, ingesta,<br/>Chunking Lab, ajustes"]
+        WebViews["business-backend/views<br/>EJS: estimación, ingesta,<br/>Chunking Lab, ajustes"]
     end
 
     subgraph BIZ["② Backend de negocio"]
         FeClient["frontend/client.py<br/>cliente HTTP"]
-        WebApp["cliente-web/src<br/>Express + rutas + clientes HTTP<br/>Postgres estimator_web"]
+        WebApp["business-backend/src<br/>Express + rutas + clientes HTTP<br/>Postgres estimator_web"]
     end
 
     subgraph AI["③ Servicio IA — estimator-cag (FastAPI)"]
@@ -124,11 +124,11 @@ cd estimador-cag
 docker compose up -d --build
 curl -s http://localhost:8000/health | jq
 
-docker compose exec estimator-postgres psql -U estimator -d estimator \
+docker compose exec vector-db psql -U estimator -d estimator \
   -c "SELECT count(*) AS documents FROM documents;" \
   -c "SELECT count(*) AS chunks FROM chunks;"
 
-docker compose run --rm api python scripts/query_examples.py
+docker compose run --rm ai-service python scripts/query_examples.py
 ```
 
 El corpus canónico son **17 presupuestos / 60 chunks**. El script de ejemplo es idempotente: los
@@ -380,11 +380,11 @@ encadenadas entre la transcripción y una estimación. La ingesta, el store y `/
 ```mermaid
 flowchart TB
     subgraph FE["① Frontend / presentación"]
-        UI["Streamlit + vistas de cliente-web"]
+        UI["Streamlit + vistas de business-backend"]
     end
 
     subgraph BIZ["② Backend de negocio"]
-        AIClient["cliente-web / frontend client<br/>cliente HTTP"]
+        AIClient["business-backend / frontend client<br/>cliente HTTP"]
     end
 
     subgraph AI["③ Servicio IA — estimator-cag (FastAPI)"]

@@ -49,10 +49,10 @@ enunciado.
 - **Frontend / presentación**
   - `frontend/streamlit_app.py` — UI conversacional Streamlit; consume la API por HTTP a través de
     `frontend/client.py`, sin importar `app.*`.
-  - `cliente-web/` — cliente de negocio Node/Express + EJS + Tailwind + Postgres. Tiene vistas de
+  - `business-backend/` — cliente de negocio Node/Express + EJS + Tailwind + Postgres. Tiene vistas de
     estimación, ingesta, Chunking Lab y ajustes. Es la capa que un cliente de negocio usaría.
 - **Backend de negocio**
-  - `cliente-web/src/` — servidor Express, rutas y clientes HTTP contra la API. Persiste sus propias
+  - `business-backend/src/` — servidor Express, rutas y clientes HTTP contra la API. Persiste sus propias
     estimaciones y runs en la base `estimator_web` (Postgres distinto del vectorial).
 - **Servicio IA — FastAPI**
   - `app/main.py` — registra los routers con prefijo `/api/v1`; `GET /health` expone estado y
@@ -123,13 +123,13 @@ enunciado.
   curl -s http://localhost:8000/health
   ```
 
-  El servicio `api` aplica `alembic upgrade head` al arrancar. Si `/health` no responde, no
+  El servicio `ai-service` aplica `alembic upgrade head` al arrancar. Si `/health` no responde, no
   empieces el trace.
 
 - Corpus ingerido de forma idempotente:
 
   ```bash
-  docker compose run --rm api python scripts/query_examples.py
+  docker compose run --rm ai-service python scripts/query_examples.py
   ```
 
   Los documentos ya presentes responden `409`; reejecutar no duplica.
@@ -163,7 +163,7 @@ enunciado.
 - Reranking, filtros de metadata implementados, búsqueda híbrida o un retriever nuevo.
 - Módulo de generación, prompts de augmentation, citas o validación de la estimación.
 - Endpoints nuevos o cambios en `/search`, `/embeddings/ingest` o `/embeddings/compare`.
-- Cambios en `app/`, `frontend/`, `cliente-web/`, tests o migraciones.
+- Cambios en `app/`, `frontend/`, `business-backend/`, tests o migraciones.
 - Tuning de HNSW, `ef_search`, `halfvec`, Postgres o embeddings.
 - Métricas formales de retrieval (`recall@k`, NDCG) o evaluación con LLM juez.
 - Copiar el diagrama RAG canónico de un blog o de un proveedor. La propuesta debe salir del trace.
@@ -206,7 +206,7 @@ Antes de trazar, comprueba que el corpus es el canónico:
 docker compose up -d --build
 curl -s http://localhost:8000/health | jq
 
-docker compose exec estimator-postgres psql -U estimator -d estimator \
+docker compose exec vector-db psql -U estimator -d estimator \
   -c "SELECT count(*) AS documents FROM documents;" \
   -c "SELECT count(*) AS chunks FROM chunks;"
 ```
@@ -216,7 +216,7 @@ Debes ver **17 documentos / 60 chunks**. Si ves 18/64, revisa si queda el docume
 Después, ingesta de forma idempotente:
 
 ```bash
-docker compose run --rm api python scripts/query_examples.py
+docker compose run --rm ai-service python scripts/query_examples.py
 ```
 
 La salida debe indicar que los 17 presupuestos ya están presentes (`409`) o que se han ingerido.

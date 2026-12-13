@@ -146,7 +146,7 @@ version_num
 Evaluación:
 
 ```bash
-docker compose exec api python scripts/eval_retrieval_s10.py \
+docker compose exec ai-service python scripts/eval_retrieval_s10.py \
   | tee data/output/session10/retrieval_eval.txt
 ```
 
@@ -189,7 +189,7 @@ rerankear solo cuando el recall sea de baja confianza.
 Verificación:
 
 ```bash
-docker compose exec api python -m app.generation.rag.retrieval.verify_reranker
+docker compose exec ai-service python -m app.generation.rag.retrieval.verify_reranker
 ```
 
 Configuración en caliente:

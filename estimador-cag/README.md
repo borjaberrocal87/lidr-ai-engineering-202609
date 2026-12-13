@@ -25,50 +25,52 @@ arquitecturas de IA (CAG, RAG y Agentic) componen únicamente a través de
 
 ```text
 estimador-cag/
-├── app/
-│   ├── main.py                  # App FastAPI, /health, /docs
-│   ├── config.py                # Settings (Pydantic BaseSettings) desde .env
-│   ├── dependencies.py          # Composition root: cablea singletons
-│   ├── foundation/              # Plomería sin opinión de arquitectura AI
-│   │   ├── llm/                 # wrapper.py · runtime_config.py · errors.py
-│   │   ├── prompts/             # loader.py + plantillas Jinja2 versionadas
-│   │   ├── guardrails/          # input.py · output.py
-│   │   ├── attachments/         # extractor.py (PDF/DOCX)
-│   │   ├── cache/               # backends.py (memoria, Redis, null)
-│   │   ├── persistence/         # database.py · models.py · repositories/ · unit_of_work.py
-│   │   └── observability/       # logging.py (structlog)
-│   ├── domain/                  # Contrato + conductor
-│   │   ├── schemas/             # estimations.py · acb.py · critic.py · conversation.py · …
-│   │   ├── ports/               # Puertos compartidos (ingesta)
-│   │   ├── estimation_service.py # ÚNICO punto de composición CAG/RAG/Agentic
-│   │   └── streaming_service.py # Camino texto libre / SSE
-│   ├── generation/              # Las tres arquitecturas + substrato conversacional
-│   │   ├── cag/                 # exact.py · semantic.py
-│   │   ├── rag/                 # chunking/ · embedding/ · analysis/ · store/ · retrieval/ · ingest_service.py
-│   │   │                        # brief_extractor · retriever filtrado · context_builder
-│   │   │                        # grounding · grounded_estimator · task_hours · idempotency · stage_logging
-│   │   ├── agentic/             # boss.py · critic.py
-│   │   └── conversation/        # models.py · store.py · compression/ · tier_resolver.py
-│   ├── ingestion/               # Pipeline batch offline de fuentes (S06)
-│   │   ├── catalog/ loaders/ parsers/ cleaning/ pii/ documents/
-│   │   └── orchestrator.py
-│   └── api/                     # Transporte fino
-│       ├── estimations.py · sessions.py · ingestion.py
-│       └── search.py · embeddings.py · config.py · retrieval_multi_source.py · estimate_tasks.py
-├── frontend/                    # Presentación Streamlit (no importa `app.*`)
-├── cliente-web/                 # Cliente de negocio Node (Express + EJS + Postgres), wizard S10
-├── tests/                       # pytest; incluye test_layering.py y test_frontend_decoupling.py
-├── evals/                       # Framework de evals y stress del CAG
-├── examples/                    # Transcripciones y trace de S09
-├── alembic/                     # Migraciones S06 + pgvector S08 + multi-índice S10
-├── data/                        # Catálogo de fuentes, corpus semilla y evidencias
+├── ai-service/                  # Servicio IA (FastAPI), autocontenido
+│   ├── app/
+│   │   ├── main.py              # App FastAPI, /health, /docs
+│   │   ├── config.py            # Settings (Pydantic BaseSettings) desde .env
+│   │   ├── dependencies.py      # Composition root: cablea singletons
+│   │   ├── foundation/          # Plomería sin opinión de arquitectura AI
+│   │   │   ├── llm/             # wrapper.py · runtime_config.py · errors.py
+│   │   │   ├── prompts/         # loader.py + plantillas Jinja2 versionadas
+│   │   │   ├── guardrails/      # input.py · output.py
+│   │   │   ├── attachments/     # extractor.py (PDF/DOCX)
+│   │   │   ├── cache/           # backends.py (memoria, Redis, null)
+│   │   │   ├── persistence/     # database.py · models.py · repositories/ · unit_of_work.py
+│   │   │   └── observability/   # logging.py (structlog)
+│   │   ├── domain/              # Contrato + conductor
+│   │   │   ├── schemas/         # estimations.py · acb.py · critic.py · conversation.py · …
+│   │   │   ├── ports/           # Puertos compartidos (ingesta)
+│   │   │   ├── estimation_service.py # ÚNICO punto de composición CAG/RAG/Agentic
+│   │   │   └── streaming_service.py # Camino texto libre / SSE
+│   │   ├── generation/          # Las tres arquitecturas + substrato conversacional
+│   │   │   ├── cag/             # exact.py · semantic.py
+│   │   │   ├── rag/             # chunking/ · embedding/ · analysis/ · store/ · retrieval/ · ingest_service.py
+│   │   │   │                    # brief_extractor · retriever filtrado · context_builder
+│   │   │   │                    # grounding · grounded_estimator · task_hours · idempotency · stage_logging
+│   │   │   ├── agentic/         # boss.py · critic.py
+│   │   │   └── conversation/    # models.py · store.py · compression/ · tier_resolver.py
+│   │   ├── ingestion/           # Pipeline batch offline de fuentes (S06)
+│   │   │   ├── catalog/ loaders/ parsers/ cleaning/ pii/ documents/
+│   │   │   └── orchestrator.py
+│   │   └── api/                 # Transporte fino
+│   │       ├── estimations.py · sessions.py · ingestion.py
+│   │       └── search.py · embeddings.py · config.py · retrieval_multi_source.py · estimate_tasks.py
+│   ├── frontend/                # Presentación Streamlit (no importa `app.*`)
+│   ├── tests/                   # pytest; incluye test_layering.py y test_frontend_decoupling.py
+│   ├── evals/                   # Framework de evals y stress del CAG
+│   ├── examples/                # Transcripciones y trace de S09
+│   ├── alembic/                 # Migraciones S06 + pgvector S08 + multi-índice S10
+│   ├── data/                    # Catálogo de fuentes, corpus semilla y evidencias
+│   ├── scripts/                 # Preflight, comparativas, query_examples y rag_ops
+│   ├── Dockerfile
+│   └── pyproject.toml
+├── business-backend/            # Backend de negocio Node (Express + EJS + Postgres), wizard S10
 ├── docs/                        # Documentación de subsistemas
-├── scripts/                     # Preflight, comparativas, query_examples y rag_ops
 ├── specs/                       # Specs históricas de las sesiones
-├── Dockerfile
-├── docker-compose.yml
+├── docker-compose.yml           # Orquestación estricta (S15): solo business-backend publica
+├── docker-compose.dev.yml       # Override de desarrollo (puertos, hot reload, UI Streamlit)
 ├── .env.example
-├── pyproject.toml
 ├── ARQUITECTURA.md              # Contrato de capas (CAG/RAG/Agentic)
 └── README.md
 ```
@@ -85,12 +87,18 @@ estimador-cag/
 
 ## Puesta en marcha
 
+El servicio IA vive en `ai-service/`: los comandos Python (`uv run ...`) se ejecutan desde ahí
+(el `.env` sigue en la raíz del repo, compartido con compose). El backend de negocio vive en
+`business-backend/` y es un proyecto Node aparte.
+
 ```bash
+cd ai-service
+
 # 1. Instalar dependencias
 uv sync
 
 # 2. Configurar variables de entorno
-cp .env.example .env
+cp ../.env.example ../.env
 # Edita .env y añade tu API key y el proveedor deseado (LLM_PROVIDER)
 
 # 3. Arrancar el servidor
@@ -235,14 +243,14 @@ El `user.j2` envuelve la descripción en el bloque `<project_description>` y el 
 
 Además de la API, el proyecto incluye un formulario web que construye un `EstimationRequest` tipado y lo envía a `POST /api/v1/estimate`, sin usar `curl`, Postman ni Swagger. Es una **capa de presentación independiente**: consume la API por HTTP y no importa código del backend, así que puede sustituirse por otra UI reutilizando `frontend/client.py`.
 
-Arranca primero la API y luego la UI (en otra terminal):
+Arranca primero la API y luego la UI (en otra terminal), ambas desde `ai-service/`:
 
 ```bash
 # 1) Backend
-uv run uvicorn app.main:app --reload
+cd ai-service && uv run uvicorn app.main:app --reload
 
 # 2) Frontend
-uv run streamlit run frontend/streamlit_app.py
+cd ai-service && uv run streamlit run frontend/streamlit_app.py
 ```
 
 Se abre en http://localhost:8501. El frontend apunta al backend por `API_BASE_URL` (por defecto `http://localhost:8000`). El formulario (`st.form`) ofrece un textarea para la descripción y selectores para tipo de proyecto, nivel de detalle, formato de salida y **versión del prompt** (alimentado por `available_versions` de `/context`); los selectores envían los strings de los enums. El panel lateral muestra el system prompt renderizado y las métricas de la última llamada (versión de prompt, modelo, proveedor, tokens, coste, caché y fallback), obtenidas de `GET /api/v1/context` y de la respuesta de `/estimate`.
@@ -344,7 +352,7 @@ GET  /api/v1/ingestion/jobs/{job_id}                              → estado del
 ```
 
 ```bash
-# El servicio `api` aplica las migraciones al arrancar (`alembic upgrade head`)
+# El servicio `ai-service` aplica las migraciones al arrancar (`alembic upgrade head`)
 docker compose up --build
 
 curl -s http://localhost:8000/api/v1/ingestion/sources | jq '.sources[].name'
@@ -409,7 +417,7 @@ Sanity check de los embeddings: embebe dos textos y devuelve su similitud coseno
 
 ```bash
 # Dentro del contenedor (los scripts ya viajan en la imagen desde la sesión 6):
-docker compose exec api python scripts/compare.py \
+docker compose exec ai-service python scripts/compare.py \
   --text-a "OAuth 2.0 authentication backend for fintech" \
   --text-b "JWT-based authorization service for banking app"
 
@@ -460,7 +468,7 @@ Detalles, contrato completo, costes y demo en
 ## Sesión 8 — Persistencia vectorial y búsqueda semántica
 
 El pipeline de la S07 ya no devuelve vectores por HTTP: los persiste en Postgres
-+ pgvector reutilizando `estimator-postgres` (sin servicio nuevo). La migración
++ pgvector reutilizando `vector-db` (sin servicio nuevo). La migración
 `0002_session8_pgvector` crea `documents`/`chunks`; el store async y el
 retriever viven en `app/generation/rag/`, y el servicio expone
 `POST /api/v1/embeddings/ingest` y `POST /api/v1/search`.
@@ -480,11 +488,11 @@ latencia y `ef_search`, y auditoría/mantenimiento de índices. Todo vive en
 `scripts/rag_ops/`:
 
 ```bash
-docker compose exec api python -m scripts.rag_ops.baseline_latency
-docker compose exec api python -m scripts.rag_ops.ef_search_sweep
-docker compose exec api python -m scripts.rag_ops.index_compare
-docker compose exec api python -m scripts.rag_ops.index_status
-docker compose exec api python -m scripts.rag_ops.corpus_seed 100
+docker compose exec ai-service python -m scripts.rag_ops.baseline_latency
+docker compose exec ai-service python -m scripts.rag_ops.ef_search_sweep
+docker compose exec ai-service python -m scripts.rag_ops.index_compare
+docker compose exec ai-service python -m scripts.rag_ops.index_status
+docker compose exec ai-service python -m scripts.rag_ops.corpus_seed 100
 ```
 
 La búsqueda con halfvec se activa con `SEARCH_USE_HALFVEC=true` (default tras la
@@ -597,11 +605,11 @@ PUT /api/v1/config/retrieval
 Puesta en marcha y evaluación:
 
 ```bash
-docker compose run --rm api alembic upgrade head
-docker compose run --rm api python scripts/query_examples.py
-docker compose run --rm api python scripts/build_multi_index_corpus.py
-docker compose run --rm api python scripts/build_task_corpus.py --ingest
-docker compose run --rm api python scripts/eval_retrieval_s10.py
+docker compose run --rm ai-service alembic upgrade head
+docker compose run --rm ai-service python scripts/query_examples.py
+docker compose run --rm ai-service python scripts/build_multi_index_corpus.py
+docker compose run --rm ai-service python scripts/build_task_corpus.py --ingest
+docker compose run --rm ai-service python scripts/eval_retrieval_s10.py
 ```
 
 Detalles, catálogo, matriz de decisión y límites en
@@ -644,7 +652,7 @@ Toggles (Ajustes o `PUT /api/v1/config/retrieval`): `hallucination_gate_enabled`
 ```bash
 # 1) índices presentes, alineados y utilizables (fuerza enable_seqscan=off solo
 #    en la sesión de diagnóstico; no cambia configuración persistente).
-docker compose exec api python -m scripts.rag_ops.explain_index
+docker compose exec ai-service python -m scripts.rag_ops.explain_index
 
 # 2) foto del corpus: documentos/chunks por colección + estado HNSW
 curl -s localhost:8000/api/v1/embeddings/index/stats | jq
@@ -674,7 +682,7 @@ LIMIT 5;
 -- Index Scan using ix_budget_chunks_embedding_hnsw
 ```
 
-### UI (cliente-web)
+### Backend de negocio (`business-backend`, carpeta `business-backend/`)
 
 - `/corpus`: estado del corpus, alta de lote JSON, historial en
   `corpus_index_runs` y página de job con polling.
@@ -710,14 +718,14 @@ muestra el modelo primario efectivo como badge. Guía completa en
 
 ## Cliente de negocio (Node)
 
-`cliente-web/` es un cliente de negocio en **Node/Express + EJS + Tailwind** que consume la misma API por HTTP, ofrece formulario, histórico y detalle, y **persiste** cada estimación en **Postgres**. Comparte el look & feel de LIDR (tema oscuro, Helvetica, amarillo `#F6DE82`). Nunca habla con el proveedor LLM: las claves viven solo en la API Python.
+`business-backend/` es un cliente de negocio en **Node/Express + EJS + Tailwind** que consume la misma API por HTTP, ofrece formulario, histórico y detalle, y **persiste** cada estimación en **Postgres**. Comparte el look & feel de LIDR (tema oscuro, Helvetica, amarillo `#F6DE82`). Nunca habla con el proveedor LLM: las claves viven solo en la API Python.
 
 Desde la sesión 6 incluye además la pantalla **/ingestion**: lista el catálogo de fuentes (con su decisión y si contienen PII), permite lanzar una ingesta y consulta el estado de los jobs consumiendo `/api/v1/ingestion/*`.
 
 Desde la sesión 7 incorpora **`/chunking-lab`** (comparativa de estrategias con
 historial persistido) y **`/ai-settings`** (ajustes de modelos en runtime). La
 navbar enlaza ambas pantallas y muestra el modelo primario efectivo. El corpus
-de la comparativa se copia en `cliente-web/data/` para que la imagen Docker no
+de la comparativa se copia en `business-backend/data/` para que la imagen Docker no
 dependa de la raíz del repo; un test comprueba que la copia coincide.
 
 Desde la sesión 9 incorpora **`/rag-estimations`**, el wizard de cinco etapas
@@ -725,13 +733,13 @@ Desde la sesión 9 incorpora **`/rag-estimations`**, el wizard de cinco etapas
 `rag_estimations` y edición humana de módulos/tareas.
 
 ```bash
-cd cliente-web
+cd business-backend
 npm install
 cp .env.example .env
 npm start          # http://localhost:3000
 ```
 
-Los tests del cliente (`npm test`) usan `node:test` + `supertest` con repositorio en memoria y estimador falso, sin red ni base de datos. Detalles en `cliente-web/README.md`.
+Los tests del cliente (`npm test`) usan `node:test` + `supertest` con repositorio en memoria y estimador falso, sin red ni base de datos. Detalles en `business-backend/README.md`.
 
 ## Logging
 
@@ -752,7 +760,7 @@ Las llamadas al LLM se registran con [structlog](https://www.structlog.org/) (in
 
 Cada petición recibe un `request_id` (de la cabecera `X-Request-ID` o generado) que se propaga por `structlog.contextvars` a **todos** los logs de esa petición y se devuelve en la respuesta, de modo que se puede reconstruir un flujo completo de extremo a extremo.
 
-Por privacidad se registran **solo metadatos**: nunca la API key ni el texto de la descripción (posible información confidencial del cliente). El nivel se controla con `LOG_LEVEL` y el formato con `LOG_FORMAT` (`console` para texto legible, `json` para agregadores). En Docker los logs salen por stdout y se consultan con `docker compose logs -f api` (o `ui`).
+Por privacidad se registran **solo metadatos**: nunca la API key ni el texto de la descripción (posible información confidencial del cliente). El nivel se controla con `LOG_LEVEL` y el formato con `LOG_FORMAT` (`console` para texto legible, `json` para agregadores). En Docker los logs salen por stdout y se consultan con `docker compose logs -f ai-service` (o `ui`).
 
 ## Wrapper de proveedores y caché
 
@@ -856,11 +864,12 @@ Para añadir una versión, duplica `v1/` como `v3/`, edita las plantillas y llam
 
 ## Transcripción de ejemplo
 
-En `examples/transcripcion.md` hay una transcripción de reunión realista (landing page + integración HubSpot + blog con editor WYSIWYG) lista para usar como `description` del formulario (o del body de `POST /api/v1/estimate`).
+En `ai-service/examples/transcripcion.md` hay una transcripción de reunión realista (landing page + integración HubSpot + blog con editor WYSIWYG) lista para usar como `description` del formulario (o del body de `POST /api/v1/estimate`).
 
 ## Tests
 
 ```bash
+cd ai-service
 uv run pytest
 ```
 
@@ -882,13 +891,14 @@ Los tests mockean los proveedores LLM (no hacen llamadas reales) y cubren:
 - los overrides de modelo en runtime: store Redis con fakeredis, validaciones del endpoint, camino directo del wrapper y partición de la caché semántica (`tests/test_runtime_config.py`, `tests/test_config_endpoint.py`, `tests/test_llm_wrapper_runtime.py`);
 - el RAG end-to-end de la S09: schemas, extracción/fallback del brief, ensamblado y presupuesto de contexto, citas inventadas y coherencia, pipeline con idempotencia/soft-fail/reintentos, retrieval filtrado, auth por API key, rate limiting, endpoints por etapa y corpus task-level (`tests/test_rag_*.py`, `tests/test_brief_extractor.py`, `tests/test_context_builder.py`, `tests/test_grounding.py`, `tests/test_retrieval_filtered.py`, `tests/test_task_corpus.py`).
 
-El cliente de negocio tiene su propia batería (Node): `cd cliente-web && npm test` (rutas de Express, clientes HTTP, corpus sincronizado, Chunking Lab, Ajustes y wizard RAG con dobles).
+El cliente de negocio tiene su propia batería (Node): `cd business-backend && npm test` (rutas de Express, clientes HTTP, corpus sincronizado, Chunking Lab, Ajustes y wizard RAG con dobles).
 
 ## Calidad y CI
 
 El proyecto usa `ruff` (lint + formato) y `mypy` (type-check estricto sobre `app/`):
 
 ```bash
+cd ai-service
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy app frontend
@@ -904,30 +914,37 @@ El pipeline de GitHub Actions (`.github/workflows/ci.yml`) se dispara en `push` 
 
 Requisitos: Docker con Compose. Las claves se inyectan en runtime desde `.env` (nunca quedan en la imagen).
 
+Desde la Sesión 15 hay **dos modos de arranque**: el compose **estricto** (el entregable, único
+punto de entrada público) y el **override de desarrollo** (devuelve los puertos de depuración, el hot
+reload y la UI Streamlit). El detalle completo —topología, frontera de puertos y las cinco
+comprobaciones— está en [`docs/deployment-local.md`](docs/deployment-local.md).
+
 ```bash
 # 1. Configurar variables de entorno
 cp .env.example .env
-# Edita .env y añade tus claves (OPEN_AI_KEY / ANTHROPIC_API_KEY)
+# Edita .env y añade tus claves (OPEN_AI_KEY / ANTHROPIC_API_KEY) y AI_SERVICE_TOKEN
 
-# 2. Construir y arrancar
+# 2. Construir y arrancar (estricto: solo el backend de negocio publica el 3000)
 docker compose up --build -d
 
 # 3. Comprobar
-curl http://localhost:8000/health
+curl http://localhost:3000/health
 
 # Ver logs
-docker compose logs -f api
+docker compose logs -f ai-service
 
 # Parar
 docker compose down
 ```
 
-- Swagger: http://localhost:8000/docs
-- Interfaz Streamlit: http://localhost:8501 (servicio `ui`, misma imagen que la API; habla con el servicio `api` por la red interna vía `API_BASE_URL=http://api:8000`)
-- Redis: servicio `redis` con `redis/redis-stack:7.4.0-v0` (caché exact-match persistente y caché semántica vía RediSearch; la API lo usa por la red interna con `CACHE_BACKEND=redis`)
-- Cliente de negocio: servicio `cliente-web` en http://localhost:3000 (Node/Express; habla con `api` y persiste en `postgres`). Puertos configurables con `WEB_PORT` y `POSTGRES_PORT`.
-- Puerto personalizado: `API_PORT=8123 docker compose up --build -d` (y `UI_PORT=8502` para Streamlit)
-- Arrancar solo la interfaz: `docker compose up --build ui`
+- Cliente de negocio: servicio `business-backend` en http://localhost:3000 (Node/Express; habla con `ai-service` y persiste en `postgres`). Es el **único** servicio con `ports:`; puerto configurable con `WEB_PORT`.
+- Servicio IA: servicio `ai-service` (FastAPI), **sin puerto publicado** — solo alcanzable por la red interna y con `X-Service-Token`. Para depurar contra el 8000 (y `/docs`), usa el override de desarrollo:
+  ```bash
+  docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+  ```
+- Override de desarrollo: publica `ai-service` (8000), la UI Streamlit (8501), `postgres` (5432), `vector-db` (5433) y Redis (6379/8001), con bind mounts y hot reload. Nunca es la referencia de despliegue.
+- Interfaz Streamlit (solo override): http://localhost:8501 (servicio `ui`, misma imagen que el servicio IA; habla con `ai-service` por la red interna vía `API_BASE_URL=http://ai-service:8000`)
+- Redis: servicio `redis` con `redis/redis-stack:7.4.0-v0` (caché exact-match persistente y caché semántica vía RediSearch; el servicio IA lo usa por la red interna con `CACHE_BACKEND=redis`)
 - Tests dentro de Docker:
 
 ```bash
@@ -1003,7 +1020,7 @@ La imagen es multi-stage: `runtime` (imagen final mínima con uvicorn), `test` (
 | `SYNTHESIS_ENABLED`       | Rango de horas cuando los análogos discrepan      | `true`        |
 | `SYNTHESIS_CONTRADICTION_THRESHOLD` | CoV a partir del cual se emite el rango | `0.35`      |
 
-> En Docker Compose, el servicio `api` fuerza `CACHE_BACKEND=redis` y `REDIS_URL=redis://redis:6379` (servicio `redis` de la misma red).
+> En Docker Compose, el servicio `ai-service` fuerza `CACHE_BACKEND=redis` y `REDIS_URL=redis://redis:6379` (servicio `redis` de la misma red).
 
 > Si `LLM_MODEL` se deja vacío, se deriva del proveedor activo. El proveedor `custom` no tiene default: exige `LLM_MODEL` explícito.
 >

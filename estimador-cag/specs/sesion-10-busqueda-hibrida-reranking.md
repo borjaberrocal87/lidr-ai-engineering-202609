@@ -50,8 +50,8 @@ retrieval por etapas, corpus de presupuestos y corpus task-level ingeridos, test
   contrato.
 - Los errores RAG viven en `app/generation/rag/errors.py`; el pipeline usará `RagRetrievalError`,
   no un `RetrievalError` importado de otro proyecto.
-- El servicio de Compose se llama `api`, no `ai-service` ni `estimator`. Los comandos de
-  verificación se adaptan.
+- El servicio de Compose se llama `ai-service` (renombrado desde `api` en la Sesión 15). Los
+  comandos de verificación se adaptan.
 - El corpus canónico (`data/budgets_sample.json`, `data/task_corpus.json`) está en **inglés**,
   aunque el enunciado diga que está en español. La configuración de text search será `english` y
   se documenta el porqué. Si algún día se ingiere un corpus español, el cambio es explícito y
@@ -107,13 +107,13 @@ retrieval por etapas, corpus de presupuestos y corpus task-level ingeridos, test
   curl -s http://localhost:8000/health | jq
   ```
 
-  El servicio `api` aplica `alembic upgrade head` al arrancar. Si `/health` no responde, no
+  El servicio `ai-service` aplica `alembic upgrade head` al arrancar. Si `/health` no responde, no
   empieces el ejercicio.
 
 - Corpus base ingerido de forma idempotente:
 
   ```bash
-  docker compose run --rm api python scripts/query_examples.py
+  docker compose run --rm ai-service python scripts/query_examples.py
   ```
 
   Debes tener los **17 presupuestos / 60 chunks** de `data/budgets_sample.json`. Si además está
@@ -159,7 +159,7 @@ retrieval por etapas, corpus de presupuestos y corpus task-level ingeridos, test
 - Routing multi-índice o búsqueda en varios stores.
 - Filtros de metadata nuevos (tecnología, escala, país…). Los filtros de sector/año/tipo ya existen
   y se reutilizan.
-- Cambios en la UI, en `cliente-web` o en el wizard de estimación.
+- Cambios en la UI, en `business-backend` o en el wizard de estimación.
 - Fine-tuning del cross-encoder, comparativa de varios modelos de reranking o embeddings.
 - Métricas formales más allá de precisión@5 y latencia (NDCG, MRR, recall@k completo).
 - Cambios en el corpus o re-ingesta masiva. La migración calcula `content_tsv` sobre las filas
@@ -406,7 +406,7 @@ class CrossEncoderReranker:
 
 Run BEFORE touching any retrieval code (the exercise's gate)::
 
-    docker compose exec api python -m app.generation.rag.retrieval.verify_reranker
+    docker compose exec ai-service python -m app.generation.rag.retrieval.verify_reranker
 
 It loads the configured model and scores a tiny sanity pair where one document
 is obviously more relevant than the other, asserting the model ranks them
@@ -500,14 +500,14 @@ Añade la dependencia y reconstruye la imagen:
 
 ```bash
 uv add sentence-transformers
-docker compose build api
+docker compose build ai-service
 docker compose up -d
 ```
 
 Ejecuta el gate:
 
 ```bash
-docker compose exec api python -m app.generation.rag.retrieval.verify_reranker
+docker compose exec ai-service python -m app.generation.rag.retrieval.verify_reranker
 ```
 
 Debe terminar con `OK: reranker loaded and ranked the relevant document first.` y código de salida
@@ -613,10 +613,10 @@ class ChunkRow(Base):
 Aplica la migración y verifica el esquema:
 
 ```bash
-docker compose build api
-docker compose run --rm api alembic upgrade head
+docker compose build ai-service
+docker compose run --rm ai-service alembic upgrade head
 
-docker compose exec estimator-postgres psql -U estimator -d estimator \
+docker compose exec vector-db psql -U estimator -d estimator \
   -c "\d+ chunks" \
   -c "SELECT indexname FROM pg_indexes WHERE tablename = 'chunks';"
 ```
@@ -1522,7 +1522,7 @@ curl -s -X PUT http://localhost:8000/api/v1/config/retrieval \
 ```
 
 > **El endpoint de configuración no es UI.** Solo expone el store de overrides. No se toca
-> `cliente-web` ni Streamlit; el ejercicio no requiere cambios de interfaz.
+> `business-backend` ni Streamlit; el ejercicio no requiere cambios de interfaz.
 
 ### Paso 5 — Golden set y medición
 
@@ -1719,7 +1719,7 @@ async def main() -> int:
     if empty_warning:
         print(
             "\nWARNING: some configurations returned 0 chunks. Is the base corpus "
-            "ingested? Run `docker compose run --rm api python scripts/query_examples.py`.",
+            "ingested? Run `docker compose run --rm ai-service python scripts/query_examples.py`.",
             file=sys.stderr,
         )
     return 0
@@ -1761,7 +1761,7 @@ Ejecuta y guarda la salida real:
 
 ```bash
 mkdir -p data/output/session10
-docker compose exec api python scripts/eval_retrieval_s10.py \
+docker compose exec ai-service python scripts/eval_retrieval_s10.py \
   | tee data/output/session10/retrieval_eval.txt
 ```
 
@@ -1824,7 +1824,7 @@ Abre PR contra `main`. El PR puede quedar sin merge antes de la sesión en vivo;
 
 El ejercicio está completo cuando:
 
-- [ ] `docker compose exec api python -m app.generation.rag.retrieval.verify_reranker` termina en 0.
+- [ ] `docker compose exec ai-service python -m app.generation.rag.retrieval.verify_reranker` termina en 0.
 - [ ] `alembic upgrade head` aplica `0003_session10_fts` sin errores.
 - [ ] La tabla `chunks` tiene `content_tsv` y el índice GIN `ix_chunks_content_tsv`.
 - [ ] `ChunkStore.search_lexical` devuelve chunks ordenados por `ts_rank_cd` y respeta los filtros
@@ -1839,7 +1839,7 @@ El ejercicio está completo cuando:
 - [ ] El documento de resultados incluye la tabla, el desglose por consulta y las conclusiones.
 - [ ] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .` y
       `uv run mypy app frontend` pasan.
-- [ ] No hay cambios en `cliente-web`, Streamlit ni en los contratos existentes de la Sesión 09.
+- [ ] No hay cambios en `business-backend`, Streamlit ni en los contratos existentes de la Sesión 09.
 
 ## Checklist de verificación
 
@@ -1857,7 +1857,7 @@ El ejercicio está completo cuando:
 - [ ] La latencia se mide con warm-up descartado y varias ejecuciones.
 - [ ] La precisión@5 se calcula por `budget_id`, no por `chunk_id`.
 - [ ] El documento final cita la latencia real medida y no números inventados.
-- [ ] `git diff --stat` no muestra cambios en `cliente-web/` ni en `frontend/`.
+- [ ] `git diff --stat` no muestra cambios en `business-backend/` ni en `frontend/`.
 
 ## Troubleshooting
 
@@ -1867,7 +1867,7 @@ La dependencia no está en la imagen. Ejecuta `uv add sentence-transformers`, co
 reconstruye:
 
 ```bash
-docker compose build api
+docker compose build ai-service
 docker compose up -d
 ```
 
@@ -1915,8 +1915,8 @@ RUN apt-get update \
 La imagen no tiene la migración nueva o Alembic no la aplicó. Reconstruye y ejecuta:
 
 ```bash
-docker compose build api
-docker compose run --rm api alembic upgrade head
+docker compose build ai-service
+docker compose run --rm ai-service alembic upgrade head
 ```
 
 ## Documentación de referencia
@@ -1968,7 +1968,7 @@ datos a uno que cumple literalmente un supuesto que los datos no cumplen.
 **Qué es nuestro (y por qué).** Frente a la solución de referencia, este repo mantiene sus
 contratos (`RetrievalOutcome`, `RetrievedChunk`, `ChunkMatch`, `RagRetrievalError`), su estructura
 de capas (`app/generation/rag`, `app/api`, `app/foundation`), su composición en `dependencies.py` y
-su servicio `api`. El pipeline no importa `app.dependencies`: recibe store, factoría de sesiones y
+su servicio `ai-service`. El pipeline no importa `app.dependencies`: recibe store, factoría de sesiones y
 reranker por inyección, para que `tests/test_layering.py` siga siendo cierto. La migración usa
 `english` porque el corpus es inglés. El golden set filtra `budget_component` porque el repo ya
 tiene un corpus task-level. Y el documento de resultados es obligatorio: la sesión no va de “usar
@@ -1976,5 +1976,5 @@ híbrida porque mola”, va de **medir si compensa**.
 
 **Qué NO hay que hacer.** No implementes el cross-encoder desde cero, no hagas fine-tuning, no
 cambies la reformulación de queries de la Sesión 09, no añadas routing multi-índice ni filtros de
-metadata nuevos. No toques la UI ni `cliente-web`. No inventes números de latencia ni de precisión:
+metadata nuevos. No toques la UI ni `business-backend`. No inventes números de latencia ni de precisión:
 la tabla tiene que salir del script contra tu corpus.

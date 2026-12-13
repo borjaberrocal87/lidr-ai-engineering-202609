@@ -19,6 +19,9 @@ jobs:
   quality:
     name: Lint & type-check
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: estimador-cag/ai-service
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -43,6 +46,9 @@ jobs:
   test:
     name: Tests
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: estimador-cag/ai-service
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -59,11 +65,11 @@ jobs:
         run: uv run pytest -v
 
   web:
-    name: Cliente web (Node)
+    name: Backend de negocio (Node)
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: estimador-cag/cliente-web
+        working-directory: estimador-cag/business-backend
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -73,7 +79,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: estimador-cag/cliente-web/package-lock.json
+          cache-dependency-path: estimador-cag/business-backend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -102,20 +108,20 @@ jobs:
       - name: Run test suite inside the image
         run: docker compose --profile test run --rm -T test
 
-      - name: Start API
-        run: docker compose up -d api
+      - name: Start services
+        run: docker compose up -d
 
-      - name: Wait for /health
+      - name: Wait for business-backend /health
         run: |
           for attempt in $(seq 1 30); do
-            if curl -sf http://localhost:8000/health; then
+            if curl -sf http://localhost:3000/health; then
               echo "Servicio healthy tras ${attempt} intentos"
               exit 0
             fi
             sleep 2
           done
           echo "El servicio no respondió a /health a tiempo"
-          docker compose logs api
+          docker compose logs
           exit 1
 
       - name: Stop services

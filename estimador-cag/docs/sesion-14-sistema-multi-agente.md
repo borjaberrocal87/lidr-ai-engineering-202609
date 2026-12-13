@@ -45,11 +45,11 @@ nuevo.
 - **Script** `scripts/run_supervisor_s14.py` con `--memory`, `--stub`,
   `--stub-empty`, `--decision`, `--overrides`, `--pause-only`, `--violate` y
   `--out`.
-- **UI** en `cliente-web/`: `supervisorEstimationClient.js`,
+- **UI** en `business-backend/`: `supervisorEstimationClient.js`,
   `routes/supervisorEstimations.js`, `views/supervisor-estimations/` con bandeja
   de revisión (aprobar / ajustar / rechazar), traza de enrutado y auditoría.
 - **Tests**: `tests/test_supervisor_{state,privilege,agents,routing,gate,graph,endpoint}.py`
-  (41 casos, con dobles, sin red ni Postgres) + `cliente-web/test/supervisorEstimations.test.js`
+  (41 casos, con dobles, sin red ni Postgres) + `business-backend/test/supervisorEstimations.test.js`
   (7 casos con supertest).
 
 **Qué se reutilizó de S12–S13** (sin reimplementar):

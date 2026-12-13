@@ -103,7 +103,7 @@ formato, así que no debe leerse como un juicio de calidad de la estimación.
 ```bash
 # 1) Stack arriba y corpus budget ingerido
 docker compose up -d --build
-docker compose run --rm api python scripts/query_examples.py
+docker compose run --rm ai-service python scripts/query_examples.py
 
 # 2) Recoger muestras con el pipeline real
 uv run python scripts/eval_ragas_s11.py --collect-only /tmp/s11_samples.json

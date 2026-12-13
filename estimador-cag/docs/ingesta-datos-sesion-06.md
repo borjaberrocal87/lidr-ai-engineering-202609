@@ -185,9 +185,9 @@ uv run alembic upgrade head
 uv run alembic upgrade head --sql
 ```
 
-> **Dos Postgres, a propósito.** `estimator-postgres` (imagen **pgvector**,
+> **Dos Postgres, a propósito.** `vector-db` (imagen **pgvector**,
 > puerto host **5433**) sirve al subsistema de ingesta; `postgres` (alpine, 5432)
-> sirve a `cliente-web`. No se mezclan. La extensión pgvector aún no se activa
+> sirve a `business-backend`. No se mezclan. La extensión pgvector aún no se activa
 > (llega en la sesión 7); en esta rama sólo se usan columnas normales.
 
 ## API de ingesta
@@ -249,7 +249,7 @@ data/seed/                   corpus (budgets/, transcripts/, presupuestos_extra.
 scripts/                     demo_cleaning_s06, demo_pii_s06, preflight_s06
 ```
 
-La pantalla **/ingestion** del cliente de negocio (`cliente-web/`) consume estos
+La pantalla **/ingestion** del cliente de negocio (`business-backend/`) consume estos
 endpoints (catálogo, lanzar ingesta y estado de jobs) sin persistir nada: la API
 Python es la dueña de los jobs.
 
@@ -257,7 +257,7 @@ Variables de entorno (Sesión 6):
 
 | Variable | Default | Notas |
 |---|---|---|
-| `DATABASE_URL` | `postgresql+psycopg://estimator:estimator@localhost:5433/estimator` | En compose apunta a `estimator-postgres:5432`. |
+| `DATABASE_URL` | `postgresql+psycopg://estimator:estimator@localhost:5433/estimator` | En compose apunta a `vector-db:5432`. |
 | `CATALOG_PATH` | `data/catalog/catalog.yaml` | Relativo a la raíz del proyecto si no es absoluto. |
 | `INGESTION_DATA_ROOT` | `data/seed` | Raíz de resolución de `location`. |
 | `PRESIDIO_SPACY_MODEL` | `es_core_news_md` | Modelo de Presidio (instalado como wheel fija). |
@@ -290,16 +290,16 @@ Tests específicos de la sesión 6:
 ## Cómo ejecutarlo con Docker
 
 ```bash
-# Levanta api + redis + estimator-postgres (+ ui + cliente-web)
+# Levanta ai-service + redis + vector-db (+ ui + business-backend)
 docker compose up --build
 
-# El servicio `api` aplica las migraciones al arrancar (alembic upgrade head).
+# El servicio `ai-service` aplica las migraciones al arrancar (alembic upgrade head).
 curl -X POST http://localhost:8000/api/v1/ingestion/runs \
   -H 'Content-Type: application/json' \
   -d '{"source_name": "presupuestos_json"}'
 
 # Pre-flight de la sesión (paquetes, modelo spaCy, corpus, catálogo, /health, BD)
-docker compose exec api python scripts/preflight_s06.py
+docker compose exec ai-service python scripts/preflight_s06.py
 ```
 
 ## Decisiones de diseño y límites

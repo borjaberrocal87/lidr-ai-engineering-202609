@@ -556,7 +556,7 @@ En el frontend:
 
 ### Paso 8 — Docker y documentación
 
-Añade Redis a `docker-compose.yml` y haz que `api` dependa de él:
+Añade Redis a `docker-compose.yml` y haz que `ai-service` dependa de él:
 
 ```yaml
   redis:
@@ -572,7 +572,7 @@ Añade Redis a `docker-compose.yml` y haz que `api` dependa de él:
       retries: 5
 ```
 
-En el servicio `api`, sobrescribe `REDIS_URL=redis://redis:6379` y `CACHE_BACKEND=redis`, y añade `depends_on: [redis]`.
+En el servicio `ai-service`, sobrescribe `REDIS_URL=redis://redis:6379` y `CACHE_BACKEND=redis`, y añade `depends_on: [redis]`.
 
 Documenta en el `README.md`:
 
