@@ -978,7 +978,20 @@ class LLMWrapper:
     def _message_content(response: Any) -> str:
         choice = response.choices[0]
         message = getattr(choice, "message", None)
-        return (getattr(message, "content", None) or "") if message is not None else ""
+        if message is None:
+            return ""
+        content = getattr(message, "content", None)
+        if isinstance(content, str) and content.strip():
+            return content
+        # Anthropic + response_format=json_schema: LiteLLM traduce el schema a
+        # una tool call (`json_tool_call`) y el JSON viaja en `tool_calls`, no
+        # en `content` (que queda vacío). Recuperamos `function.arguments`.
+        for call in getattr(message, "tool_calls", None) or []:
+            function = getattr(call, "function", None)
+            arguments = getattr(function, "arguments", None) if function is not None else None
+            if isinstance(arguments, str) and arguments.strip():
+                return arguments
+        return ""
 
     def _normalise(self, response: Any, *, latency_ms: float) -> dict[str, Any]:
         choice = response.choices[0]
