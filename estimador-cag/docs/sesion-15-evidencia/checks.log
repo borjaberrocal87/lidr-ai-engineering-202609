@@ -1,0 +1,338 @@
+=== [0] docker compose down (dev) ===
+ Container estimador-cag-ui Stopping 
+ Container estimador-cag-ui Stopped 
+ Container estimador-cag-ui Removing 
+ Container estimador-cag-ui Removed 
+=== [0b] estado previo (compose estricto) ===
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+=== [0c] docker compose up -d --build (estricto) ===
+ Image estimador-business-backend:latest Building 
+ Image estimador-cag:latest Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.20kB done
+#1 DONE 0.0s
+
+#2 [business-backend internal] load build definition from Dockerfile
+#2 transferring dockerfile: 334B done
+#2 DONE 0.0s
+
+#3 [ai-service internal] load build definition from Dockerfile
+#3 transferring dockerfile: 1.52kB done
+#3 DONE 0.0s
+
+#4 [ai-service] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#4 DONE 0.9s
+
+#5 [business-backend] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#5 CACHED
+
+#6 [ai-service internal] load metadata for docker.io/library/python:3.12-slim-bookworm
+#6 DONE 0.7s
+
+#7 [business-backend internal] load metadata for docker.io/library/node:22-alpine
+#7 DONE 0.7s
+
+#8 [business-backend internal] load .dockerignore
+#8 transferring context: 78B done
+#8 DONE 0.0s
+
+#9 [business-backend 1/9] FROM docker.io/library/node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498
+#9 DONE 0.0s
+
+#10 [business-backend internal] load build context
+#10 transferring context: 420.44kB 0.0s done
+#10 DONE 0.0s
+
+#11 [business-backend 5/9] COPY src ./src
+#11 CACHED
+
+#12 [business-backend 7/9] COPY public ./public
+#12 CACHED
+
+#13 [business-backend 3/9] COPY package.json package-lock.json ./
+#13 CACHED
+
+#14 [business-backend 4/9] RUN npm ci --omit=dev
+#14 CACHED
+
+#15 [business-backend 6/9] COPY views ./views
+#15 CACHED
+
+#16 [business-backend 8/9] COPY migrations ./migrations
+#16 CACHED
+
+#17 [business-backend 2/9] WORKDIR /app
+#17 CACHED
+
+#18 [business-backend 9/9] COPY data ./data
+#18 CACHED
+
+#19 [ai-service internal] load metadata for ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+#19 DONE 0.9s
+
+#20 [business-backend] exporting to image
+#20 exporting layers done
+#20 writing image sha256:bbc7c52c7870076799c29fa0ed03ebc295c29778c92d4675fd2b951ba4412bd8 done
+#20 naming to docker.io/library/estimador-business-backend:latest done
+#20 DONE 0.0s
+
+#21 [business-backend] resolving provenance for metadata file
+#21 DONE 0.0s
+
+#22 [ai-service internal] load .dockerignore
+#22 transferring context: 310B done
+#22 DONE 0.0s
+
+#23 [ai-service builder 1/6] FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim@sha256:e5b65587bce7de595f299855d7385fe7fca39b8a74baa261ba1b7147afa78e58
+#23 DONE 0.0s
+
+#24 [ai-service runtime  1/11] FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+#24 DONE 0.0s
+
+#25 [ai-service internal] load build context
+#25 transferring context: 3.41MB 0.0s done
+#25 DONE 0.0s
+
+#26 [ai-service runtime  4/11] COPY --from=builder --chown=app:app /app/.venv /app/.venv
+#26 CACHED
+
+#27 [ai-service runtime  6/11] COPY --from=builder --chown=app:app /app/frontend /app/frontend
+#27 CACHED
+
+#28 [ai-service builder 5/6] COPY app ./app
+#28 CACHED
+
+#29 [ai-service builder 6/6] COPY frontend ./frontend
+#29 CACHED
+
+#30 [ai-service runtime  8/11] COPY --chown=app:app evals ./evals
+#30 CACHED
+
+#31 [ai-service builder 2/6] WORKDIR /app
+#31 CACHED
+
+#32 [ai-service runtime  7/11] COPY --chown=app:app data ./data
+#32 CACHED
+
+#33 [ai-service runtime  5/11] COPY --from=builder --chown=app:app /app/app /app/app
+#33 CACHED
+
+#34 [ai-service builder 3/6] COPY pyproject.toml uv.lock ./
+#34 CACHED
+
+#35 [ai-service runtime  3/11] RUN groupadd --system app && useradd --system --gid app --create-home app
+#35 CACHED
+
+#36 [ai-service runtime  2/11] WORKDIR /app
+#36 CACHED
+
+#37 [ai-service builder 4/6] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --frozen --no-dev --no-install-project
+#37 CACHED
+
+#38 [ai-service runtime 10/11] COPY --chown=app:app alembic.ini ./alembic.ini
+#38 CACHED
+
+#39 [ai-service runtime  9/11] COPY --chown=app:app alembic ./alembic
+#39 CACHED
+
+#40 [ai-service runtime 11/11] COPY --chown=app:app scripts ./scripts
+#40 CACHED
+
+#41 [ai-service] exporting to image
+#41 exporting layers done
+#41 writing image sha256:2d2cffdb7de6142f57fe38c2e35f99ded19f2af96ac6a80015549886cc869156 done
+#41 naming to docker.io/library/estimador-cag:latest done
+#41 DONE 0.0s
+
+#42 [ai-service] resolving provenance for metadata file
+#42 DONE 0.0s
+ Image estimador-cag:latest Built 
+ Image estimador-business-backend:latest Built 
+ Network estimador-cag_default Creating 
+ Network estimador-cag_default Creating 
+ Network estimador-cag_default Created 
+ Network estimador-cag_default Created 
+ Container estimador-cag-redis Creating 
+ Container estimador-cag-vector-db Creating 
+ Container estimador-cag-postgres Creating 
+ Container estimador-cag-redis Created 
+ Container estimador-cag-postgres Created 
+ Container estimador-cag-vector-db Created 
+ Container estimador-cag-ai-service Creating 
+ Container estimador-cag-ai-service Created 
+ Container estimador-cag-business-backend Creating 
+ Container estimador-cag-business-backend Created 
+ Container estimador-cag-redis Starting 
+ Container estimador-cag-postgres Starting 
+ Container estimador-cag-vector-db Starting 
+ Container estimador-cag-postgres Started 
+ Container estimador-cag-vector-db Started 
+ Container estimador-cag-redis Started 
+ Container estimador-cag-redis Waiting 
+ Container estimador-cag-vector-db Waiting 
+ Container estimador-cag-redis Healthy 
+ Container estimador-cag-vector-db Healthy 
+ Container estimador-cag-ai-service Starting 
+ Container estimador-cag-ai-service Started 
+ Container estimador-cag-postgres Waiting 
+ Container estimador-cag-ai-service Waiting 
+ Container estimador-cag-postgres Healthy 
+ Container estimador-cag-ai-service Healthy 
+ Container estimador-cag-business-backend Starting 
+ Container estimador-cag-business-backend Started 
+=== [1] COMPROBACIÓN 1: docker compose ps ===
+NAME                             IMAGE                               COMMAND                  SERVICE            CREATED          STATUS                    PORTS
+estimador-cag-ai-service         estimador-cag:latest                "sh -c 'alembic upgr…"   ai-service         30 seconds ago   Up 24 seconds (healthy)   8000/tcp, 8501/tcp
+estimador-cag-business-backend   estimador-business-backend:latest   "docker-entrypoint.s…"   business-backend   30 seconds ago   Up 14 seconds (healthy)   0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+estimador-cag-postgres           postgres:16-alpine                  "docker-entrypoint.s…"   postgres           30 seconds ago   Up 30 seconds (healthy)   5432/tcp
+estimador-cag-redis              redis/redis-stack:7.4.0-v0          "/entrypoint.sh"         redis              30 seconds ago   Up 30 seconds (healthy)   6379/tcp, 8001/tcp
+estimador-cag-vector-db          pgvector/pgvector:pg16              "docker-entrypoint.s…"   vector-db          30 seconds ago   Up 30 seconds (healthy)   5432/tcp
+=== [2] COMPROBACIÓN 2: backend de negocio (localhost:3000) ===
+--- GET /health ---
+{"status":"ok","service":"business-backend"}--- GET / (código HTTP + título) ---
+HTTP 200
+<title>Nueva estimación · Estimator</title>
+=== [3] COMPROBACIÓN 3: servicio IA no accesible desde el host ===
+--- curl http://localhost:8000/health (debe FALLAR) ---
+ (exit=0)
+--- 401 interno sin token ---
+HTTP 200
+=== [3b] COMPROBACIÓN 3 (reintento con AI_SERVICE_TOKEN) ===
+--- curl http://localhost:8000/health (debe FALLAR) ---
+HTTP 000
+curl exit=0 (no 0 = fallo esperado)
+--- 401 interno sin token ---
+HTTP 401
+=== [4a] COMPROBACIÓN 4 — endpoint (RAG from-transcript: business-backend → ai-service → vector-db → LLM) ===
+X-Service-Token presente: true | X-API-Key presente: true
+HTTP 502
+{
+  "detail": "No se pudo completar la estimación RAG."
+}
+=== [4b] COMPROBACIÓN 4 — endpoint vectorial (POST /api/v1/search: token → ai-service → vector-db) ===
+HTTP 200
+{
+  "query": "content management system and admin console",
+  "k": 5,
+  "search_time_ms": 352,
+  "results": [
+    {
+      "chunk_id": 830,
+      "document_id": 61,
+      "chunk_type": "historical_task",
+      "content": "[Project: Media platform covering content & publishing, streaming & playback, admin & back-office]\n[Client sector: media | Year: 2022 | Main tech: node_nestjs]\n\nModule: Admin & Back-office\nComponent: Admin console\nDescription: CRUD back-office with auditing and bulk actions.\nTech stack: react, python\nComplexity: medium\nEstimated hours: 31",
+      "distance": 0.44618253093998805,
+      "metadata": {
+        "year": 2022,
+        "module": "Admin & Back-office",
+        "budget_id": "TASK-2022-0026",
+        "complexity": "medium",
+        "component_id": "ADMIN-002",
+        "client_sector": "media",
+        "estimated_hours": 31,
+        "main_technology": "node_nestjs"
+      }
+    },
+    {
+      "chunk_id": 667,
+      "document_id": 54,
+      "chunk_type": "historical_task",
+      "content": "[Project: Media platform covering content & publishing, streaming & playback, admin & back-office]\n[Client sector: media | Year: 2025 | Main tech: node_nestjs]\n\nModule: Admin & Back-office\nComponent: Admin console\nDescription: CRUD back-office with auditing and bulk actions.\nTech stack: python, react\nComplexity: medium\nEstimated hours: 41",
+      "distance": 0.45236711163475263,
+      "metadata": {
+        "year": 2025,
+        "module": "Admin & Back-office",
+        "budget_id": "TASK-2025-0019",
+        "complexity": "medium",
+        "component_id": "ADMIN-002",
+        "client_sector": "media",
+        "estimated_hours": 41,
+        "main_technology": "node_nestjs"
+      }
+    },
+    {
+      "chunk_id": 1622,
+      "document_id": 91,
+      "chunk_type": "historical_task",
+      "content": "[Project: Media platform covering content & publishing, streaming & playback, admin & back-office]\n[Client sector: media | Year: 2025 | Main tech: node_nestjs]\n\nModule: Admin & Back-office\nComponent: Admin console\nDescription: CRUD back-office with auditing and bulk actions.\nTech stack: react, python\nComplexity: medium\nEstimated hours: 28",
+      "distance": 0.45402247692519015,
+      "metadata": {
+        "year": 2025,
+        "module": "Admin & Back-office",
+        "budget_id": "TASK-2025-0056",
+        "complexity": "medium",
+        "component_id": "ADMIN-003",
+        "client_sector": "media",
+        "estimated_hours": 28,
+      
+=== [5] COMPROBACIÓN 5: corpus ANTES del down ===
+  1745
+
+=== [5] docker compose down ===
+ Container estimador-cag-business-backend Stopping 
+ Container estimador-cag-business-backend Stopped 
+ Container estimador-cag-business-backend Removing 
+ Container estimador-cag-business-backend Removed 
+ Container estimador-cag-postgres Stopping 
+ Container estimador-cag-ai-service Stopping 
+ Container estimador-cag-postgres Stopped 
+ Container estimador-cag-postgres Removing 
+ Container estimador-cag-postgres Removed 
+ Container estimador-cag-ai-service Stopped 
+ Container estimador-cag-ai-service Removing 
+ Container estimador-cag-ai-service Removed 
+ Container estimador-cag-redis Stopping 
+ Container estimador-cag-vector-db Stopping 
+ Container estimador-cag-redis Stopped 
+ Container estimador-cag-redis Removing 
+ Container estimador-cag-redis Removed 
+ Container estimador-cag-vector-db Stopped 
+ Container estimador-cag-vector-db Removing 
+ Container estimador-cag-vector-db Removed 
+ Network estimador-cag_default Removing 
+ Network estimador-cag_default Removed 
+=== [5] docker compose up -d (sin rebuild) ===
+ Network estimador-cag_default Creating 
+ Network estimador-cag_default Creating 
+ Network estimador-cag_default Created 
+ Network estimador-cag_default Created 
+ Container estimador-cag-postgres Creating 
+ Container estimador-cag-vector-db Creating 
+ Container estimador-cag-redis Creating 
+ Container estimador-cag-redis Created 
+ Container estimador-cag-postgres Created 
+ Container estimador-cag-vector-db Created 
+ Container estimador-cag-ai-service Creating 
+ Container estimador-cag-ai-service Created 
+ Container estimador-cag-business-backend Creating 
+ Container estimador-cag-business-backend Created 
+ Container estimador-cag-postgres Starting 
+ Container estimador-cag-vector-db Starting 
+ Container estimador-cag-redis Starting 
+ Container estimador-cag-vector-db Started 
+ Container estimador-cag-postgres Started 
+ Container estimador-cag-redis Started 
+ Container estimador-cag-vector-db Waiting 
+ Container estimador-cag-redis Waiting 
+ Container estimador-cag-redis Healthy 
+ Container estimador-cag-vector-db Healthy 
+ Container estimador-cag-ai-service Starting 
+ Container estimador-cag-ai-service Started 
+ Container estimador-cag-ai-service Waiting 
+ Container estimador-cag-postgres Waiting 
+ Container estimador-cag-postgres Healthy 
+ Container estimador-cag-ai-service Healthy 
+ Container estimador-cag-business-backend Starting 
+ Container estimador-cag-business-backend Started 
+=== [5] corpus DESPUÉS del up + estado final ===
+  1745
+
+--- docker compose ps final ---
+NAME                             IMAGE                               COMMAND                  SERVICE            CREATED          STATUS                    PORTS
+estimador-cag-ai-service         estimador-cag:latest                "sh -c 'alembic upgr…"   ai-service         33 seconds ago   Up 27 seconds (healthy)   8000/tcp, 8501/tcp
+estimador-cag-business-backend   estimador-business-backend:latest   "docker-entrypoint.s…"   business-backend   33 seconds ago   Up 17 seconds (healthy)   0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+estimador-cag-postgres           postgres:16-alpine                  "docker-entrypoint.s…"   postgres           33 seconds ago   Up 33 seconds (healthy)   5432/tcp
+estimador-cag-redis              redis/redis-stack:7.4.0-v0          "/entrypoint.sh"         redis              33 seconds ago   Up 33 seconds (healthy)   6379/tcp, 8001/tcp
+estimador-cag-vector-db          pgvector/pgvector:pg16              "docker-entrypoint.s…"   vector-db          33 seconds ago   Up 33 seconds (healthy)   5432/tcp
+--- /health business-backend ---
+{"status":"ok","service":"business-backend"}
