@@ -395,6 +395,34 @@ def _invalid_result_json() -> str:
     return json.dumps(data)
 
 
+def _fake_tool_call_completion(model: str, arguments: dict[str, Any]) -> SimpleNamespace:
+    """Respuesta tipo Anthropic: el JSON estructurado viaja en `tool_calls`."""
+    return SimpleNamespace(
+        model=model,
+        choices=[
+            SimpleNamespace(
+                message=SimpleNamespace(
+                    content="",
+                    tool_calls=[
+                        SimpleNamespace(
+                            function=SimpleNamespace(
+                                name="json_tool_call",
+                                arguments=json.dumps(arguments),
+                            )
+                        )
+                    ],
+                ),
+                finish_reason="tool_calls",
+            )
+        ],
+        usage=SimpleNamespace(
+            prompt_tokens=100,
+            completion_tokens=50,
+            total_tokens=150,
+        ),
+    )
+
+
 def test_complete_structured_parses_valid_json(monkeypatch) -> None:
     wrapper = _wrapper()
     monkeypatch.setattr(
@@ -465,6 +493,28 @@ def test_complete_structured_raises_after_max_retries(monkeypatch) -> None:
             max_tokens=200,
             max_retries=1,
         )
+
+
+def test_complete_structured_reads_json_from_tool_calls(monkeypatch) -> None:
+    wrapper = _wrapper()
+    monkeypatch.setattr(
+        "app.foundation.llm.wrapper.litellm.completion",
+        lambda **kwargs: _fake_tool_call_completion(
+            "claude-haiku-4-5", json.loads(_valid_result_json())
+        ),
+    )
+
+    result, meta = wrapper.complete_structured(
+        system_prompt="sys",
+        user_message="usr",
+        response_model=EstimationResult,
+        temperature=0.2,
+        max_tokens=200,
+    )
+
+    assert isinstance(result, EstimationResult)
+    assert result.total_cost_eur == 2000
+    assert meta["model"] == "claude-haiku-4-5"
 
 
 def test_complete_structured_falls_back_to_secondary_model(monkeypatch) -> None:
