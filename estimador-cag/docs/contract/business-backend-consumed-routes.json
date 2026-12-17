@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "consumer": "business-backend",
+  "provider": "ai-service",
+  "description": "Rutas del servicio IA que consume el backend de negocio (Node/Express). Generado a partir de src/*Client.js. El script ai-service/scripts/check_contract.py valida que cada ruta exista en la app FastAPI.",
+  "routes": [
+    { "method": "GET", "path": "/api/v1/context", "client": "estimatorClient" },
+    { "method": "POST", "path": "/api/v1/estimate", "client": "estimatorClient" },
+
+    { "method": "POST", "path": "/api/v1/estimate/from-transcript", "client": "ragEstimationClient" },
+    { "method": "POST", "path": "/api/v1/estimate/stages/brief", "client": "ragEstimationClient" },
+    { "method": "POST", "path": "/api/v1/estimate/stages/retrieve", "client": "ragEstimationClient" },
+    { "method": "POST", "path": "/api/v1/estimate/stages/assemble", "client": "ragEstimationClient" },
+    { "method": "POST", "path": "/api/v1/estimate/stages/structure", "client": "ragEstimationClient" },
+    { "method": "POST", "path": "/api/v1/estimate/stages/generate", "client": "ragEstimationClient" },
+    { "method": "POST", "path": "/api/v1/estimate/tasks/hours", "client": "ragEstimationClient" },
+    { "method": "POST", "path": "/api/v1/retrieval/search", "client": "ragEstimationClient" },
+
+    { "method": "POST", "path": "/api/v1/agent/estimate/from-transcript", "client": "agentEstimationClient" },
+    { "method": "POST", "path": "/api/v1/agent/estimate/structure", "client": "agentEstimationClient" },
+    { "method": "POST", "path": "/api/v1/agent/estimate/hours", "client": "agentEstimationClient" },
+
+    { "method": "POST", "path": "/api/v1/graph/estimate/from-transcript", "client": "graphEstimationClient" },
+    { "method": "POST", "path": "/api/v1/graph/estimate/stream", "client": "graphEstimationClient" },
+    { "method": "POST", "path": "/api/v1/graph/estimate/{estimation_id}/resume", "client": "graphEstimationClient" },
+    { "method": "POST", "path": "/api/v1/graph/estimate/{estimation_id}/resume-stream", "client": "graphEstimationClient" },
+    { "method": "GET", "path": "/api/v1/graph/estimate/{estimation_id}/state", "client": "graphEstimationClient" },
+    { "method": "GET", "path": "/api/v1/graph/estimate/{estimation_id}/progress", "client": "graphEstimationClient" },
+    { "method": "POST", "path": "/api/v1/graph/estimate/{estimation_id}/proposal", "client": "graphEstimationClient" },
+
+    { "method": "POST", "path": "/api/v1/supervisor/estimate/from-transcript", "client": "supervisorEstimationClient" },
+    { "method": "POST", "path": "/api/v1/supervisor/estimations/{estimation_id}/resume", "client": "supervisorEstimationClient" },
+    { "method": "GET", "path": "/api/v1/supervisor/estimations/{estimation_id}/state", "client": "supervisorEstimationClient" },
+
+    { "method": "GET", "path": "/api/v1/config/models", "client": "configClient" },
+    { "method": "PUT", "path": "/api/v1/config/models", "client": "configClient" },
+    { "method": "GET", "path": "/api/v1/config/retrieval", "client": "configClient" },
+    { "method": "PUT", "path": "/api/v1/config/retrieval", "client": "configClient" },
+
+    { "method": "POST", "path": "/api/v1/embeddings/compare", "client": "embeddingsClient" },
+    { "method": "POST", "path": "/api/v1/embeddings/index/runs", "client": "corpusIndexClient" },
+    { "method": "GET", "path": "/api/v1/embeddings/index/jobs/{job_id}", "client": "corpusIndexClient" },
+    { "method": "GET", "path": "/api/v1/embeddings/index/stats", "client": "corpusIndexClient" },
+
+    { "method": "POST", "path": "/api/v1/ingestion/runs", "client": "ingestionClient" },
+    { "method": "GET", "path": "/api/v1/ingestion/sources", "client": "ingestionClient" },
+    { "method": "GET", "path": "/api/v1/ingestion/jobs", "client": "ingestionClient" },
+    { "method": "GET", "path": "/api/v1/ingestion/jobs/{job_id}", "client": "ingestionClient" },
+
+    { "method": "GET", "path": "/health/ready", "client": "deploy (readiness probe)" }
+  ]
+}
