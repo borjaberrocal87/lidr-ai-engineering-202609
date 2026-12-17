@@ -21,10 +21,32 @@ from pathlib import Path
 import pytest
 import yaml
 
-# `estimador-cag/` es la raíz del proyecto a efectos de compose (ahí vive
-# docker-compose.yml), así que el test se ancla en parents[2] del fichero de
-# test: ai-service/tests/ -> ai-service -> estimador-cag.
-REPO_ROOT = Path(__file__).resolve().parents[2]
+
+def _find_project_root() -> Path | None:
+    """Raíz del proyecto a efectos de compose: el directorio con docker-compose.yml.
+
+    En el checkout (host) es ``estimador-cag/``. Dentro de la imagen de test no
+    hay ``docker-compose.yml`` — el contexto de build es ``./ai-service`` y ese
+    fichero (como ``.env.example``) vive un nivel por encima — así que estos
+    tests, que inspeccionan ficheros del repo, se saltan en vez de fallar.
+    """
+    current = Path(__file__).resolve().parent
+    for directory in (current, *current.parents):
+        if (directory / "docker-compose.yml").exists():
+            return directory
+    return None
+
+
+REPO_ROOT = _find_project_root()
+
+# Sin la raíz del proyecto no hay nada que comprobar contra el compose real.
+if REPO_ROOT is None:
+    pytest.skip(
+        "docker-compose.yml no está en el contexto de build (imagen de test): "
+        "este test inspecciona ficheros del repo que solo existen en el checkout",
+        allow_module_level=True,
+    )
+
 SERVICE_ROOT = REPO_ROOT / "ai-service"
 FIXTURES = SERVICE_ROOT / "exercises" / "session-15" / "failure_modes"
 REAL_COMPOSE = REPO_ROOT / "docker-compose.yml"
