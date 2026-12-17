@@ -23,6 +23,7 @@ from app.api import (
 )
 from app.api import config as config_router
 from app.api.embeddings import router as embeddings_router
+from app.api.health import router as health_router
 from app.api.rate_limiting import limiter, rate_limit_handler
 from app.api.security import verify_service_token
 from app.config import APP_NAME, reveal_secret, settings
@@ -198,16 +199,17 @@ app.include_router(agent_estimation.router, prefix="/api/v1")
 # Sesión 13 — el flujo de estimación como grafo LangGraph.
 app.include_router(graph_estimation.router, prefix="/api/v1")
 app.include_router(supervisor_estimation.router, prefix="/api/v1")
+# Sesión 15 — sondas de salud: liveness (aquí) y readiness (health_router).
+app.include_router(health_router)
 
 
-@app.get("/health", tags=["health"], summary="Estado del servicio")
-def health() -> dict[str, str | bool]:
+@app.get("/health", tags=["health"], summary="Liveness: ¿está vivo el proceso?")
+def health() -> dict[str, str]:
+    # Liveness puro: no toca DB, Redis ni LLM (el healthcheck corre cada 30 s,
+    # 2.880 veces al día). La antigua fuga de información (provider/model) se
+    # elimina: un probe no debe revelar la configuración del despliegue.
     return {
         "status": "ok",
         "service": APP_NAME,
         "env": settings.app_env,
-        "provider": settings.llm_provider,
-        "model": settings.llm_model,
-        "routing_mode": settings.llm_routing_mode,
-        "llm_configured": settings.is_configured,
     }

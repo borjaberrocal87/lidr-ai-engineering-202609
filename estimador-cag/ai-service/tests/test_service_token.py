@@ -26,6 +26,17 @@ def test_health_is_exempt_when_token_set(client: TestClient, monkeypatch) -> Non
     assert response.status_code == 200
 
 
+def test_health_ready_is_exempt_when_token_set(client: TestClient, monkeypatch) -> None:
+    _enable_token(monkeypatch, TOKEN)
+
+    # 503 es aceptable: la sonda está exenta del token; lo que importa es que el
+    # middleware no devuelva su 401. Sin dependencias reales la sonda responde
+    # 503 "unavailable" en lugar de pedir el token.
+    response = client.get("/health/ready")
+
+    assert response.status_code != 401
+
+
 def test_openapi_is_exempt_when_token_set(client: TestClient, monkeypatch) -> None:
     _enable_token(monkeypatch, TOKEN)
 
