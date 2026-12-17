@@ -141,6 +141,17 @@ def _allows_reasoning_effort(model: str) -> bool:
     return params is not None and "reasoning_effort" in params
 
 
+def model_supports_reasoning_effort(model: str) -> bool:
+    """Versión pública para los caminos que van directos al SDK (S12).
+
+    El agente y el agente de estructura/recovery llaman a la Responses API sin
+    pasar por el wrapper, así que necesitan saber si pueden enviar
+    ``reasoning.effort``. Un modelo no-razonador (gpt-4o, gpt-4o-mini) rechaza
+    ese parámetro con 400.
+    """
+    return _allows_reasoning_effort(model)
+
+
 def _estimate_cost(model: str, tokens_in: int, tokens_out: int) -> float:
     base = _normalise_model_name(model)
     costs = MODEL_COSTS.get(base) or MODEL_COSTS.get(model) or {"input": 0.0, "output": 0.0}

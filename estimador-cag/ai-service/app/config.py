@@ -107,10 +107,8 @@ class Settings(BaseSettings):
     # Catálogo de modelos seleccionables en caliente desde Ajustes. Se filtra
     # por las API keys realmente configuradas.
     available_models: list[str] = [
-        "gpt-5",
-        "gpt-5-mini",
-        "gpt-4o-mini",
         "gpt-4o",
+        "gpt-4o-mini",
         "claude-haiku-4-5",
         "claude-sonnet-4-5",
         "deepseek-v4-flash",
@@ -147,12 +145,12 @@ class Settings(BaseSettings):
     # Sesión 9 — RAG end-to-end sobre transcripciones.
     # Modelo que extrae el brief estructurado de la transcripción. Barato y
     # rápido: la calidad fina la aporta la generación grounded.
-    rag_brief_model: str = "gpt-5-mini"
+    rag_brief_model: str = "gpt-4o-mini"
     # Presupuesto de salida del brief. Menor que el de generación: el brief es
     # un objeto pequeño, pero los tokens de razonamiento también cuentan.
     rag_brief_max_tokens: int = 8_192
     # Modelo que produce la estimación final (módulos → tareas).
-    rag_generation_model: str = "gpt-5"
+    rag_generation_model: str = "gpt-4o"
     # Los modelos de razonamiento (familia gpt-5) aceptan este parámetro.
     rag_generation_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "high"
     # Presupuesto de salida de la generación. Los tokens de razonamiento
@@ -161,7 +159,7 @@ class Settings(BaseSettings):
     # Sesión 10 — estructura interactiva (wizard). Es un paso de UI, no una
     # generación grounded: debe responder en decenas de segundos. Usa un modelo
     # rápido y un esfuerzo bajo por defecto, separado del S9.
-    rag_structure_model: str = "gpt-5-mini"
+    rag_structure_model: str = "gpt-4o-mini"
     rag_structure_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "low"
     rag_structure_max_tokens: int = 24_000
     # Deadline duro del endpoint. Si el proveedor se cuelga, la API corta y
@@ -169,7 +167,7 @@ class Settings(BaseSettings):
     rag_structure_timeout_seconds: float = 180.0
     # Sesión 12 — capa agéntica. El bucle lo conduce nuestro código sobre la
     # Responses API; estos valores son el default del CLI y del endpoint.
-    agent_model: str = "gpt-5"
+    agent_model: str = "gpt-4o"
     agent_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "medium"
     # Salvaguarda del bucle: máximo de idas y vueltas con la API.
     agent_max_iterations: int = 10
@@ -183,7 +181,7 @@ class Settings(BaseSettings):
     # Sesión 13 — grafo LangGraph de estimación. Solo dos nodos llaman al LLM
     # (extracción y clasificación) y usan un modelo barato; la consolidación es
     # determinista (modelo de costes de S12).
-    graph_extraction_model: str = "gpt-5-mini"
+    graph_extraction_model: str = "gpt-4o-mini"
     graph_extraction_max_tokens: int = 8_192
     # El nodo search_budgets reutiliza el backend de S12; estos son sus defaults.
     graph_search_top_k: int = 8
@@ -217,7 +215,7 @@ class Settings(BaseSettings):
     # barato; el presupuesto de pasos es el techo duro a bucles y gasto. La
     # puerta humana se dispara por señal (confianza / fuera de rango / sin
     # precedente), no de forma incondicional.
-    supervisor_routing_model: str = "gpt-5-mini"
+    supervisor_routing_model: str = "gpt-4o-mini"
     supervisor_max_steps: int = 12
     supervisor_confidence_threshold: float = 0.6
     supervisor_min_grounded_ratio: float = 0.5
@@ -305,7 +303,7 @@ class Settings(BaseSettings):
     hallucination_gate_enabled: bool = True
     # Modelo del juez estricto (una llamada batched por estimación). Barato basta;
     # está en AVAILABLE_MODELS y se cambia en Ajustes.
-    hallucination_judge_model: str = "gpt-5-mini"
+    hallucination_judge_model: str = "gpt-4o-mini"
     # Tolerancia relativa del techo por evidencia: pasarse más de esta fracción
     # por encima de las horas históricas citadas degrada la línea (0.5 = +50%).
     hallucination_numeric_tolerance: float = 0.5

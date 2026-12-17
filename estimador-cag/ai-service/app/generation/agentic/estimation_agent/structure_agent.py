@@ -19,6 +19,7 @@ from typing import Any
 import structlog
 
 from app.domain.schemas.agent_trace import AgentTrace
+from app.generation.agentic.estimation_agent.reasoning import reasoning_kwargs
 from app.generation.agentic.estimation_agent.schemas import (
     AgentStructure,
     AgentStructureRun,
@@ -68,8 +69,8 @@ async def run_structure_agent(
         instructions=instructions,
         input=[{"role": "user", "content": brief_text}],
         text_format=AgentStructure,
-        reasoning={"effort": reasoning_effort, "summary": "auto"},
         store=True,
+        **reasoning_kwargs(model, reasoning_effort),
     )
     structure = parsed.output_parsed
     if structure is None:
