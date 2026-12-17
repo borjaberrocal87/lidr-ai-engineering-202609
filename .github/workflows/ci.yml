@@ -149,3 +149,78 @@ jobs:
       - name: Stop services
         if: always()
         run: docker compose down -v
+
+  build:
+    name: Build & push images (GHCR)
+    runs-on: ubuntu-latest
+    needs: [quality, test, web, contract]
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - name: estimador-ai-service
+            context: estimador-cag/ai-service
+            dockerfile: estimador-cag/ai-service/Dockerfile
+            target: runtime
+          - name: estimador-business-backend
+            context: estimador-cag/business-backend
+            dockerfile: estimador-cag/business-backend/Dockerfile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Se construye SIEMPRE (para pillar errores de build en feature branches),
+      # pero solo se publica en `main`. La etiqueta de destino (runtime) es
+      # load-bearing para el servicio IA: sin ella se publicaría la etapa
+      # `builder` con las dev-deps.
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:latest
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:${{ github.sha }}
+
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+    needs: [build]
+    # Gateado por variables de repo (Settings > Secrets and variables > Actions):
+    #   secrets.EC2_SSH_KEY  — clave privada SSH de la instancia
+    #   vars.APP_HOST        — IP pública / Elastic IP
+    #   vars.APP_USER        — usuario (ubuntu)
+    #   vars.CD_ENABLED      — "true" para desplegar
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.CD_ENABLED == 'true'
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ vars.APP_HOST }}
+          username: ${{ vars.APP_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            cd /opt/estimador
+            export IMAGE_TAG=${{ github.sha }}
+            export $(grep -E '^(APP_DOMAIN|IMAGE_OWNER)=' .env | xargs)
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml pull
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --remove-orphans
+            sleep 5
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
+            curl -fsS --retry 5 --retry-delay 3 "https://${APP_DOMAIN}/health" > /dev/null \
+              && echo "Despliegue verificado: /health responde tras HTTPS" \
+              || { echo "La verificación de salud falló"; exit 1; }
