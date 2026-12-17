@@ -1,50 +1,171 @@
 {
-  "generated_at": "2026-12-17T11:05:11.535645+00:00",
-  "events": 28,
+  "generated_at": "2026-12-17T13:40:08.647936+00:00",
+  "events": 70,
   "global": {
-    "requests": 28,
-    "errors": 3,
-    "error_rate": 0.10714285714285714,
-    "latency_mean_ms": 15172.417857142858,
-    "latency_p95_ms": 30948.9,
-    "cost_mean_usd": 0.00048542857142857144,
-    "cost_total_usd": 0.013592,
-    "tokens_total": 53124,
-    "llm_calls": 43
+    "requests": 70,
+    "errors": 0,
+    "error_rate": 0.0,
+    "latency_mean_ms": 1141.2742857142857,
+    "latency_p95_ms": 13818.1,
+    "cost_mean_usd": 0.00023698571428571428,
+    "cost_total_usd": 0.016589,
+    "tokens_total": 18105,
+    "llm_calls": 11
   },
   "endpoints": {
-    "GET /api/v1/context": {
-      "requests": 5,
+    "GET /api/v1/config/models": {
+      "requests": 13,
       "errors": 0,
       "error_rate": 0.0,
-      "latency_mean_ms": 9.620000000000001,
-      "latency_p95_ms": 14.3,
+      "latency_mean_ms": 4.838461538461538,
+      "latency_p95_ms": 7.6,
       "cost_mean_usd": 0.0,
       "cost_total_usd": 0.0,
       "tokens_total": 0,
       "llm_calls": 0
     },
-    "POST /api/v1/estimate/from-transcript": {
-      "requests": 17,
-      "errors": 3,
-      "error_rate": 0.17647058823529413,
-      "latency_mean_ms": 24739.464705882354,
-      "latency_p95_ms": 120000.0,
-      "cost_mean_usd": 0.0007995294117647059,
-      "cost_total_usd": 0.013592,
-      "tokens_total": 52681,
-      "llm_calls": 43
+    "GET /api/v1/context": {
+      "requests": 3,
+      "errors": 0,
+      "error_rate": 0.0,
+      "latency_mean_ms": 4.866666666666667,
+      "latency_p95_ms": 7.4,
+      "cost_mean_usd": 0.0,
+      "cost_total_usd": 0.0,
+      "tokens_total": 0,
+      "llm_calls": 0
     },
-    "POST /api/v1/estimate/tasks/hours": {
+    "GET /api/v1/embeddings/index/jobs/6a522ca1-51af-484b-92c4-320d123af842": {
+      "requests": 1,
+      "errors": 0,
+      "error_rate": 0.0,
+      "latency_mean_ms": 6.5,
+      "latency_p95_ms": 6.5,
+      "cost_mean_usd": 0.0,
+      "cost_total_usd": 0.0,
+      "tokens_total": 0,
+      "llm_calls": 0
+    },
+    "GET /api/v1/embeddings/index/stats": {
+      "requests": 4,
+      "errors": 0,
+      "error_rate": 0.0,
+      "latency_mean_ms": 8.825,
+      "latency_p95_ms": 13.0,
+      "cost_mean_usd": 0.0,
+      "cost_total_usd": 0.0,
+      "tokens_total": 0,
+      "llm_calls": 0
+    },
+    "GET /api/v1/graph/estimate/005893ec-20c5-4a88-9e1c-1ff245366141/progress": {
+      "requests": 34,
+      "errors": 0,
+      "error_rate": 0.0,
+      "latency_mean_ms": 6.4411764705882355,
+      "latency_p95_ms": 9.5,
+      "cost_mean_usd": 0.0,
+      "cost_total_usd": 0.0,
+      "tokens_total": 0,
+      "llm_calls": 0
+    },
+    "GET /api/v1/graph/estimate/005893ec-20c5-4a88-9e1c-1ff245366141/state": {
       "requests": 6,
       "errors": 0,
       "error_rate": 0.0,
-      "latency_mean_ms": 701.4499999999999,
-      "latency_p95_ms": 1193.4,
+      "latency_mean_ms": 60.650000000000006,
+      "latency_p95_ms": 339.8,
       "cost_mean_usd": 0.0,
       "cost_total_usd": 0.0,
-      "tokens_total": 443,
+      "tokens_total": 0,
       "llm_calls": 0
+    },
+    "POST /api/v1/agent/estimate/from-transcript": {
+      "requests": 1,
+      "errors": 0,
+      "error_rate": 0.0,
+      "latency_mean_ms": 22892.4,
+      "latency_p95_ms": 22892.4,
+      "cost_mean_usd": 0.0,
+      "cost_total_usd": 0.0,
+      "tokens_total": 0,
+      "llm_calls": 0
+    },
+    "POST /api/v1/embeddings/compare": {
+      "requests": 1,
+      "errors": 0,
+      "error_rate": 0.0,
+      "latency_mean_ms": 2319.0,
+      "latency_p95_ms": 2319.0,
+      "cost_mean_usd": 0.0,
+      "cost_total_usd": 0.0,
+      "tokens_total": 0,
+      "llm_calls": 0
+    },
+    "POST /api/v1/embeddings/index/runs": {
+      "requests": 1,
+      "errors": 0,
+      "error_rate": 0.0,
+      "latency_mean_ms": 29.2,
+      "latency_p95_ms": 29.2,
+      "cost_mean_usd": 0.0,
+      "cost_total_usd": 0.0,
+      "tokens_total": 0,
+      "llm_calls": 0
+    },
+    "POST /api/v1/estimate": {
+      "requests": 1,
+      "errors": 0,
+      "error_rate": 0.0,
+      "latency_mean_ms": 24859.7,
+      "latency_p95_ms": 24859.7,
+      "cost_mean_usd": 0.014721,
+      "cost_total_usd": 0.014721,
+      "tokens_total": 9541,
+      "llm_calls": 1
+    },
+    "POST /api/v1/estimate/from-transcript": {
+      "requests": 1,
+      "errors": 0,
+      "error_rate": 0.0,
+      "latency_mean_ms": 13818.1,
+      "latency_p95_ms": 13818.1,
+      "cost_mean_usd": 0.00115,
+      "cost_total_usd": 0.00115,
+      "tokens_total": 5086,
+      "llm_calls": 3
+    },
+    "POST /api/v1/graph/estimate/005893ec-20c5-4a88-9e1c-1ff245366141/resume-stream": {
+      "requests": 2,
+      "errors": 0,
+      "error_rate": 0.0,
+      "latency_mean_ms": 12.3,
+      "latency_p95_ms": 17.0,
+      "cost_mean_usd": 0.0,
+      "cost_total_usd": 0.0,
+      "tokens_total": 0,
+      "llm_calls": 0
+    },
+    "POST /api/v1/graph/estimate/stream": {
+      "requests": 1,
+      "errors": 0,
+      "error_rate": 0.0,
+      "latency_mean_ms": 3.6,
+      "latency_p95_ms": 3.6,
+      "cost_mean_usd": 0.0,
+      "cost_total_usd": 0.0,
+      "tokens_total": 0,
+      "llm_calls": 0
+    },
+    "POST /api/v1/supervisor/estimate/from-transcript": {
+      "requests": 1,
+      "errors": 0,
+      "error_rate": 0.0,
+      "latency_mean_ms": 15240.4,
+      "latency_p95_ms": 15240.4,
+      "cost_mean_usd": 0.000718,
+      "cost_total_usd": 0.000718,
+      "tokens_total": 3478,
+      "llm_calls": 7
     }
   }
 }
