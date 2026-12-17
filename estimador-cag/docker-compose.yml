@@ -70,6 +70,11 @@ services:
     env_file:
       - .env
     environment:
+      # Sesión 16 — logs JSON en el contenedor: el dashboard (eval/dashboard.py)
+      # parsea el evento request_completed como JSON. Pisa el `LOG_FORMAT=console`
+      # del .env (pensado para `uv run uvicorn` en terminal), y aplica tanto al
+      # compose local como al de producción (base + override).
+      LOG_FORMAT: json
       # La API usa la caché Redis del servicio `redis` por la red interna.
       CACHE_BACKEND: redis
       REDIS_URL: redis://redis:6379
