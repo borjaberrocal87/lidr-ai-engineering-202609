@@ -1,32 +1,30 @@
 import { buildApiHeaders } from "./apiHeaders.js";
+import {
+  ConfigError,
+  EstimatorError,
+  GuardrailError,
+  InputError,
+  ProviderError,
+  UnavailableError,
+  mapHttpError,
+} from "./estimatorErrors.js";
 
-export class EstimatorError extends Error {
-  constructor(message, { status = 0, reason = "" } = {}) {
-    super(message);
-    this.name = this.constructor.name;
-    this.status = status;
-    this.reason = reason;
-  }
-}
-
-export class GuardrailError extends EstimatorError {}
-export class InputError extends EstimatorError {}
-export class ConfigError extends EstimatorError {}
-export class ProviderError extends EstimatorError {}
-export class UnavailableError extends EstimatorError {}
-
-async function readDetail(response) {
-  try {
-    const payload = await response.json();
-    const detail = payload?.detail ?? payload;
-    if (detail && typeof detail === "object") {
-      return { message: detail.message || "", reason: detail.reason || "" };
-    }
-    return { message: String(detail ?? ""), reason: "" };
-  } catch {
-    return { message: response.statusText, reason: "" };
-  }
-}
+// Re-exportamos la taxonomía para no romper los imports existentes que todavía
+// la referencian desde aquí (``from "./estimatorClient.js"``). La fuente de
+// verdad es ``estimatorErrors.js``.
+export {
+  ConfigError,
+  EstimatorError,
+  GuardrailError,
+  InputError,
+  ProviderError,
+  UnavailableError,
+  ConflictError,
+  RateLimitedError,
+  ServiceUnavailableError,
+  UnauthorizedError,
+  httpStatusFor,
+} from "./estimatorErrors.js";
 
 export class HttpEstimatorClient {
   constructor({ baseUrl, timeoutMs = 60000, serviceToken = "" }) {
@@ -58,8 +56,10 @@ export class HttpEstimatorClient {
     const query = promptVersion ? `?prompt_version=${encodeURIComponent(promptVersion)}` : "";
     const response = await this.#request(`/api/v1/context${query}`);
     if (!response.ok) {
-      throw new ProviderError("No se pudo cargar el contexto de la API.", {
-        status: response.status,
+      // Antes cualquier no-OK se reportaba como ProviderError: un 401 o un 429
+      // acababan como 502. Ahora el mapeo distingue la causa real.
+      throw await mapHttpError(response, {
+        fallbackMessage: "No se pudo cargar el contexto de la API.",
       });
     }
     return response.json();
@@ -76,23 +76,6 @@ export class HttpEstimatorClient {
       return response.json();
     }
 
-    const { message, reason } = await readDetail(response);
-    const status = response.status;
-    if (status === 400) {
-      throw new GuardrailError(message || "Entrada rechazada por los guardrails.", {
-        status,
-        reason,
-      });
-    }
-    if (status === 422) {
-      throw new InputError(message || "La entrada no es válida.", { status, reason });
-    }
-    if (status === 503) {
-      throw new ConfigError(message || "El proveedor LLM no está configurado.", { status });
-    }
-    if (status === 502) {
-      throw new ProviderError(message || "El proveedor LLM falló.", { status });
-    }
-    throw new EstimatorError(`Error ${status} de la API.`, { status });
+    throw await mapHttpError(response);
   }
 }

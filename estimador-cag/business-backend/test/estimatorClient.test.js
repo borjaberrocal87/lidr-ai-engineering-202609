@@ -3,11 +3,16 @@ import test from "node:test";
 
 import {
   ConfigError,
+  ConflictError,
   GuardrailError,
   HttpEstimatorClient,
   InputError,
   ProviderError,
+  RateLimitedError,
+  ServiceUnavailableError,
+  UnauthorizedError,
   UnavailableError,
+  httpStatusFor,
 } from "../src/estimatorClient.js";
 
 const originalFetch = global.fetch;
@@ -77,4 +82,45 @@ test("getContext returns the payload", async () => {
   const context = await client().getContext();
 
   assert.deepEqual(context.available_versions, ["v1", "v2"]);
+});
+
+test("estimate maps 401 to UnauthorizedError", async () => {
+  global.fetch = async () => jsonResponse(401, { detail: "Token de servicio inválido." });
+
+  await assert.rejects(client().estimate({ description: "x" }), UnauthorizedError);
+});
+
+test("getContext maps 401 to UnauthorizedError (was ProviderError)", async () => {
+  global.fetch = async () => jsonResponse(401, { detail: "Token de servicio inválido." });
+
+  await assert.rejects(client().getContext(), UnauthorizedError);
+});
+
+test("estimate maps 429 to RateLimitedError", async () => {
+  global.fetch = async () => jsonResponse(429, { detail: "Demasiadas peticiones." });
+
+  await assert.rejects(client().estimate({ description: "x" }), RateLimitedError);
+});
+
+test("estimate maps 409 to ConflictError", async () => {
+  global.fetch = async () => jsonResponse(409, { detail: "No hay un gate pendiente." });
+
+  await assert.rejects(client().estimate({ description: "x" }), ConflictError);
+});
+
+test("estimate maps 503 with dependency reason to ServiceUnavailableError", async () => {
+  global.fetch = async () =>
+    jsonResponse(503, { detail: { reason: "graph_unavailable", message: "Grafo caído." } });
+
+  await assert.rejects(client().estimate({ description: "x" }), ServiceUnavailableError);
+});
+
+test("httpStatusFor returns the right status for each taxonomy error", () => {
+  assert.equal(httpStatusFor(new GuardrailError("x", { status: 400 })), 400);
+  assert.equal(httpStatusFor(new UnauthorizedError("x", { status: 401 })), 401);
+  assert.equal(httpStatusFor(new ConflictError("x", { status: 409 })), 409);
+  assert.equal(httpStatusFor(new RateLimitedError("x", { status: 429 })), 429);
+  assert.equal(httpStatusFor(new ServiceUnavailableError("x", { status: 503 })), 503);
+  assert.equal(httpStatusFor(new UnavailableError("x")), 502);
+  assert.equal(httpStatusFor(new Error("inesperado")), 500);
 });

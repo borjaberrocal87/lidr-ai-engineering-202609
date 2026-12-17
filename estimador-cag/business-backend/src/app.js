@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 
 import { DETAIL_LEVELS, OUTPUT_FORMATS, PROJECT_TYPES, humanize } from "./constants.js";
+import { httpStatusFor } from "./estimatorErrors.js";
 import { agentEstimationsRouter } from "./routes/agentEstimations.js";
 import { agentProfilesRouter } from "./routes/agentProfiles.js";
 import { aiSettingsRouter } from "./routes/aiSettings.js";
@@ -88,6 +89,16 @@ export function createApp({
   app.use((req, res) => res.status(404).render("not-found"));
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
+    // Sesión 15 — red de seguridad. Si el error es de la taxonomía del servicio
+    // IA, se responde con su código real (401, 429, 409, 502, 503…) en lugar de
+    // enmascararlo como un 500 genérico.
+    const status = httpStatusFor(err);
+    if (status >= 400 && status < 500) {
+      res.status(status).render("error", {
+        message: err.message || "No autorizado.",
+      });
+      return;
+    }
     console.error("Unhandled error:", err);
     res.status(500).render("error", { message: "Se produjo un error inesperado." });
   });
