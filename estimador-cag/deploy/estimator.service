@@ -1,0 +1,47 @@
+# Sesión 15 — el stack como servicio systemd.
+#
+# Esto sustituye a "la plataforma lo reinicia por ti". Sin ello, un reinicio
+# (programado, o un retiro de host de AWS) deja el sistema caído hasta que un
+# humano se da cuenta. Con ello, "arranca solo" deja de ser una propiedad de tu
+# portátil y pasa a serlo del despliegue.
+#
+# Instalar:
+#   sudo cp deploy/estimator.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now estimator
+#
+# Operar:
+#   sudo systemctl status estimator
+#   sudo systemctl restart estimator
+#   journalctl -u estimator -f
+
+[Unit]
+Description=Estimador — backend de negocio, servicio IA y datastores
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/estimador
+
+# COMPOSE_PROJECT_NAME es load-bearing, no cosmético. Compose deriva los nombres
+# de volumen del nombre del proyecto, que por defecto es el del directorio. Si
+# esta máquina ejecuta compose desde una ruta con otro nombre,
+# `estimator_postgres_data` resuelve a un volumen DISTINTO y VACÍO — el corpus
+# desaparece en silencio y los embeddings hay que pagarlos otra vez. Fijarlo hace
+# la identidad del volumen independiente de dónde viva el repo.
+Environment=COMPOSE_PROJECT_NAME=estimador-cag
+
+# El override de producción no es opcional aquí: sin él el servicio IA y el
+# backend intentarían `build:` en vez de descargar de GHCR, y el backend
+# publicaría el 3000 al host, saltándose Caddy.
+ExecStart=/usr/bin/docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --remove-orphans
+ExecStop=/usr/bin/docker compose -f docker-compose.yml -f docker-compose.prod.yml down
+
+# Descargar ~5 GB de imágenes en una máquina fría lleva minutos; los 90 s por
+# defecto marcarían la unit como fallida a mitad del primer arranque.
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target
