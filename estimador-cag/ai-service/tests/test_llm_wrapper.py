@@ -80,6 +80,14 @@ def test_estimate_cost_uses_pricing_table() -> None:
     assert _estimate_cost("desconocido", 1_000_000, 1_000_000) == 0.0
 
 
+def test_estimate_cost_normalises_dated_snapshots() -> None:
+    # OpenAI devuelve "gpt-4o-mini-2024-07-18" y Anthropic "claude-haiku-4-5-20251001":
+    # ambos deben caer en la fila de su alias en la tabla de precios, no en 0.
+    assert _estimate_cost("gpt-4o-mini-2024-07-18", 1_000_000, 1_000_000) == pytest.approx(0.75)
+    assert _estimate_cost("openai/gpt-4o-mini-2024-07-18", 1_000_000, 0) == pytest.approx(0.15)
+    assert _estimate_cost("claude-haiku-4-5-20251001", 1_000_000, 0) == pytest.approx(1.0)
+
+
 def test_complete_normalises_and_caches(monkeypatch) -> None:
     wrapper = _wrapper()
     calls = {"n": 0}

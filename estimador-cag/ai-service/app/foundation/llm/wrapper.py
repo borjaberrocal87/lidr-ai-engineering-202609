@@ -34,6 +34,7 @@ from pydantic import BaseModel, ValidationError
 from app.foundation.cache.backends import ResponseCache, make_cache_key
 from app.foundation.llm.errors import LLMProviderError
 from app.foundation.llm.runtime_config import RuntimeModelConfig
+from app.foundation.observability.metrics import record_llm_call
 
 logger: structlog.stdlib.BoundLogger = structlog.get_logger(__name__)
 
@@ -50,7 +51,7 @@ ROUTER_PRIMARY_NAME = "primary"
 ROUTER_FALLBACK_NAME = "fallback"
 ROUTER_BALANCED_NAME = "estimator"
 
-_DATE_SUFFIX = re.compile(r"-\d{8}$")
+_DATE_SUFFIX = re.compile(r"-\d{4}-\d{2}-\d{2}$|-\d{8}$")
 
 # Coste por 1M de tokens (USD). Actualízalo cuando cambien los precios.
 MODEL_COSTS: dict[str, dict[str, float]] = {
@@ -87,8 +88,9 @@ def _normalise_model_name(model: str) -> str:
 def _canonical_model_name(model: str) -> str:
     """Nombre comparable: sin prefijo de proveedor ni sufijo de fecha.
 
-    Anthropic devuelve el snapshot fechado (``claude-haiku-4-5-20251001``)
-    aunque el deployment se registre con el alias (``claude-haiku-4-5``).
+    Anthropic devuelve el snapshot fechado (``claude-haiku-4-5-20251001``) y
+    OpenAI el suyo (``gpt-4o-mini-2024-07-18``) aunque el deployment se registre
+    con el alias (``claude-haiku-4-5`` / ``gpt-4o-mini``).
     """
     return _DATE_SUFFIX.sub("", _normalise_model_name(model)).lower()
 
@@ -140,8 +142,19 @@ def _allows_reasoning_effort(model: str) -> bool:
     return params is not None and "reasoning_effort" in params
 
 
+def model_supports_reasoning_effort(model: str) -> bool:
+    """Versión pública para los caminos que van directos al SDK (S12).
+
+    El agente y el agente de estructura/recovery llaman a la Responses API sin
+    pasar por el wrapper, así que necesitan saber si pueden enviar
+    ``reasoning.effort``. Un modelo no-razonador (gpt-4o, gpt-4o-mini) rechaza
+    ese parámetro con 400.
+    """
+    return _allows_reasoning_effort(model)
+
+
 def _estimate_cost(model: str, tokens_in: int, tokens_out: int) -> float:
-    base = _normalise_model_name(model)
+    base = _canonical_model_name(model)
     costs = MODEL_COSTS.get(base) or MODEL_COSTS.get(model) or {"input": 0.0, "output": 0.0}
     return round((tokens_in * costs["input"] + tokens_out * costs["output"]) / 1_000_000, 6)
 
@@ -551,6 +564,14 @@ class LLMWrapper:
             ) from exc
 
         result = self._normalise(response, latency_ms=_elapsed_ms(started_at))
+        # Sesión 16 — acumula tokens/coste en la petición en curso (no-op fuera
+        # de una petición HTTP). Un hit de caché ya retornó arriba sin acumular:
+        # no ha habido llamada real al proveedor.
+        record_llm_call(
+            tokens_in=result["input_tokens"],
+            tokens_out=result["output_tokens"],
+            cost_usd=result["cost_usd"],
+        )
         log.info(
             "llm.call.end",
             model=result["model"],
@@ -661,6 +682,11 @@ class LLMWrapper:
             and _canonical_model_name(stream_model) != _canonical_model_name(self.primary_model)
         )
         cost_usd = _estimate_cost(stream_model, input_tokens or 0, output_tokens or 0)
+        record_llm_call(
+            tokens_in=input_tokens or 0,
+            tokens_out=output_tokens or 0,
+            cost_usd=cost_usd,
+        )
         if metrics is not None:
             metrics.model = stream_model
             metrics.provider = provider
@@ -884,6 +910,11 @@ class LLMWrapper:
                 "latency_ms": latency_ms,
                 "retries": attempt,
             }
+            record_llm_call(
+                tokens_in=input_tokens,
+                tokens_out=output_tokens,
+                cost_usd=meta["cost_usd"],
+            )
             logger.info(
                 "llm.structured.end",
                 model=meta["model"],

@@ -457,3 +457,35 @@ el embedder y el store actuales; *Budget Rollup* aporta los totales que el chunk
 brief/query → chunks filtrados → contexto con totales → estimación. **La pieza más crítica es Query
 Understanding**: si el brief es malo, el filtro y la generación amplifican el error que ya muestra el
 trace (cuatro chunks del mismo presupuesto sobredimensionado). Es la primera que construiría.
+
+---
+
+## 5. Observabilidad en producción (Sesión 16)
+
+La S16 añade medición **alrededor** de esta arquitectura (no la modifica): un golden set, un harness
+de evaluación y un monitor de producción. El flujo de señales que sostiene el dashboard es:
+
+```mermaid
+flowchart LR
+    Req["request (pipeline RAG)"] --> Wrap["LLMWrapper<br/>record_llm_call(tokens, cost_usd)"]
+    Wrap -->|"contextvars"| Acc["RequestMetrics<br/>(acumulador por petición)"]
+    Req --> MW["request_context (app/main.py)<br/>emite request_completed"]
+    Acc --> MW
+    MW -->|"JSON a stdout (LOG_FORMAT=json)"| Logs["docker logs / stdout"]
+    Logs --> Dash["eval/dashboard.py<br/>latencia media/p95 · coste · tasa de error"]
+    Dash --> HTML["dashboard.html + dashboard.json"]
+```
+
+- `app/foundation/observability/metrics.py` — `RequestMetrics`, acumulador mutable por `contextvars`
+  (objeto mutable porque `asyncio.to_thread` copia el contexto, no el objeto).
+- `app/foundation/llm/wrapper.py` — el hook `record_llm_call` en los puntos donde ya se computa
+  `cost_usd` (llamada completa, streaming y estructurada). Los hits de caché no acumulan.
+- `app/main.py` — el middleware `request_context` emite un único evento `request_completed` por
+  petición (`request_id`, `status`, `latency_ms`, `llm_calls`, tokens y `cost_usd`), **excluyendo**
+  `/health`, `/health/ready` y `/docs` para que las sondas no contaminen los percentiles.
+- `eval/dashboard.py` — parsea esos eventos desde los logs JSON y pinta las tres señales
+  (latencia media/p95, coste por petición, tasa de error) agrupadas por endpoint.
+
+El punto ciego conocido: el agente de la S12 conduce la Responses API sin pasar por el wrapper, así
+que sus peticiones salen con `llm_calls: 0` / `cost_usd: 0.0`. La guía completa (cómo lanzar la
+evaluación y leer el dashboard) está en [`docs/evaluation.md`](docs/evaluation.md).

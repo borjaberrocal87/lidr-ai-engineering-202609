@@ -1,3 +1,4 @@
+import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager
@@ -28,8 +29,11 @@ from app.api.rate_limiting import limiter, rate_limit_handler
 from app.api.security import verify_service_token
 from app.config import APP_NAME, reveal_secret, settings
 from app.foundation.observability.logging import configure_logging
+from app.foundation.observability.metrics import begin_request, end_request
 
 configure_logging()
+
+log = structlog.get_logger(__name__)
 
 
 @asynccontextmanager
@@ -159,18 +163,40 @@ except Exception as exc:
 async def request_context(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    """Propaga un `request_id` correlacionable por todas las capas."""
+    """Propaga un `request_id` correlacionable y emite las métricas de la petición."""
     request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
     # `state` permite que cualquier capa (p. ej. el orquestador RAG) lea el id
     # sin depender del contextvars de structlog.
     request.state.request_id = request_id
     structlog.contextvars.bind_contextvars(request_id=request_id)
+    started = time.perf_counter()
+    metrics_token = begin_request()
     try:
         response = await call_next(request)
     finally:
+        metrics = end_request(metrics_token)
         structlog.contextvars.clear_contextvars()
     response.headers["X-Request-ID"] = request_id
+    # Sesión 16 — métricas por petición para el dashboard de producción. Las
+    # sondas (/health, /health/ready) se excluyen: se llaman cada 30 s y
+    # contaminarían todos los percentiles de latencia; /docs tampoco es tráfico.
+    if request.url.path not in _METRICS_EXEMPT_PATHS:
+        log.info(
+            "request_completed",
+            request_id=request_id,
+            method=request.method,
+            path=request.url.path,
+            status=response.status_code,
+            latency_ms=round((time.perf_counter() - started) * 1000, 1),
+            **metrics.as_dict(),
+        )
     return response
+
+
+# Sesión 16 — paths cuyas peticiones nunca emiten `request_completed` (ver el
+# middleware de arriba). No añadas aquí un endpoint de negocio: si no emite
+# métricas, el dashboard lo pierde.
+_METRICS_EXEMPT_PATHS = frozenset({"/health", "/health/ready", "/docs", "/redoc", "/openapi.json"})
 
 
 # Sesión 15 — token de servicio (capa 1). Se registra DESPUÉS del

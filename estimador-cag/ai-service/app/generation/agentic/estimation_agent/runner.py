@@ -35,6 +35,7 @@ from app.generation.agentic.estimation_agent._loop import (
     observation,
     summarize_reasoning,
 )
+from app.generation.agentic.estimation_agent.reasoning import reasoning_kwargs
 from app.generation.agentic.estimation_agent.schemas import (
     AgentEstimateReport,
     AgentRunResult,
@@ -118,8 +119,8 @@ async def run_estimation_agent(
         instructions=SYSTEM_PROMPT,
         input=[{"role": "user", "content": transcript}],
         tools=TOOL_SCHEMAS,
-        reasoning={"effort": reasoning_effort, "summary": "auto"},
         store=True,
+        **reasoning_kwargs(model, reasoning_effort),
     )
     iterations = 1
 
@@ -181,8 +182,8 @@ async def run_estimation_agent(
             previous_response_id=response.id,
             input=tool_outputs,
             tools=TOOL_SCHEMAS,
-            reasoning={"effort": reasoning_effort, "summary": "auto"},
             store=True,
+            **reasoning_kwargs(model, reasoning_effort),
         )
         iterations += 1
 
