@@ -34,6 +34,7 @@ from pydantic import BaseModel, ValidationError
 from app.foundation.cache.backends import ResponseCache, make_cache_key
 from app.foundation.llm.errors import LLMProviderError
 from app.foundation.llm.runtime_config import RuntimeModelConfig
+from app.foundation.observability.metrics import record_llm_call
 
 logger: structlog.stdlib.BoundLogger = structlog.get_logger(__name__)
 
@@ -551,6 +552,14 @@ class LLMWrapper:
             ) from exc
 
         result = self._normalise(response, latency_ms=_elapsed_ms(started_at))
+        # Sesión 16 — acumula tokens/coste en la petición en curso (no-op fuera
+        # de una petición HTTP). Un hit de caché ya retornó arriba sin acumular:
+        # no ha habido llamada real al proveedor.
+        record_llm_call(
+            tokens_in=result["input_tokens"],
+            tokens_out=result["output_tokens"],
+            cost_usd=result["cost_usd"],
+        )
         log.info(
             "llm.call.end",
             model=result["model"],
@@ -661,6 +670,11 @@ class LLMWrapper:
             and _canonical_model_name(stream_model) != _canonical_model_name(self.primary_model)
         )
         cost_usd = _estimate_cost(stream_model, input_tokens or 0, output_tokens or 0)
+        record_llm_call(
+            tokens_in=input_tokens or 0,
+            tokens_out=output_tokens or 0,
+            cost_usd=cost_usd,
+        )
         if metrics is not None:
             metrics.model = stream_model
             metrics.provider = provider
@@ -884,6 +898,11 @@ class LLMWrapper:
                 "latency_ms": latency_ms,
                 "retries": attempt,
             }
+            record_llm_call(
+                tokens_in=input_tokens,
+                tokens_out=output_tokens,
+                cost_usd=meta["cost_usd"],
+            )
             logger.info(
                 "llm.structured.end",
                 model=meta["model"],
