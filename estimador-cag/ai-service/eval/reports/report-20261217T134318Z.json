@@ -1,0 +1,115 @@
+{
+  "generated_at": "2026-12-17T13:43:18.122562+00:00",
+  "base_url": "http://localhost:8000",
+  "endpoint": "/api/v1/estimate/from-transcript",
+  "within_range_rate": 0.0,
+  "mean_absolute_error": 267.75,
+  "abstention_correct": true,
+  "mean_latency_ms": 13346.65,
+  "citation_validity_rate": 1.0,
+  "cases_total": 6,
+  "cases_passed": 1,
+  "cases": [
+    {
+      "id": "case-001-ecommerce-checkout",
+      "difficulty": "easy",
+      "status": 200,
+      "latency_ms": 15792.4,
+      "confidence": "medium",
+      "type": "estimation",
+      "passed": false,
+      "predicted": 14,
+      "expected": 45,
+      "acceptable_range": [
+        25,
+        75
+      ],
+      "abs_error": 31,
+      "citation_validity": true,
+      "detail": "14 outside [25, 75]"
+    },
+    {
+      "id": "case-002-healthcare-patient-portal",
+      "difficulty": "medium",
+      "status": 200,
+      "latency_ms": 12456.9,
+      "confidence": "medium",
+      "type": "estimation",
+      "passed": false,
+      "predicted": null,
+      "expected": 55,
+      "acceptable_range": [
+        35,
+        85
+      ],
+      "abs_error": null,
+      "citation_validity": true,
+      "detail": "no number (confidence='medium')"
+    },
+    {
+      "id": "case-003-finance-regulatory-reporting",
+      "difficulty": "medium",
+      "status": 200,
+      "latency_ms": 18199.6,
+      "confidence": "high",
+      "type": "estimation",
+      "passed": false,
+      "predicted": 0,
+      "expected": 65,
+      "acceptable_range": [
+        40,
+        100
+      ],
+      "abs_error": 65,
+      "citation_validity": true,
+      "detail": "0 outside [40, 100]"
+    },
+    {
+      "id": "case-004-industrial-telemetry-monitoring",
+      "difficulty": "medium",
+      "status": 200,
+      "latency_ms": 12984.6,
+      "confidence": "medium",
+      "type": "estimation",
+      "passed": false,
+      "predicted": 0,
+      "expected": 65,
+      "acceptable_range": [
+        40,
+        100
+      ],
+      "abs_error": 65,
+      "citation_validity": true,
+      "detail": "0 outside [40, 100]"
+    },
+    {
+      "id": "case-005-fintech-embedded-marketplace",
+      "difficulty": "hard",
+      "status": 200,
+      "latency_ms": 17962.0,
+      "confidence": "medium",
+      "type": "estimation",
+      "passed": false,
+      "predicted": 1020,
+      "expected": 110,
+      "acceptable_range": [
+        70,
+        170
+      ],
+      "abs_error": 910,
+      "citation_validity": true,
+      "detail": "1020 outside [70, 170]"
+    },
+    {
+      "id": "case-006-avionics-certification-no-precedent",
+      "difficulty": "abstention",
+      "status": 200,
+      "latency_ms": 2684.4,
+      "confidence": "insufficient",
+      "type": "abstention",
+      "passed": true,
+      "predicted": null,
+      "detail": "abstained correctly"
+    }
+  ]
+}
