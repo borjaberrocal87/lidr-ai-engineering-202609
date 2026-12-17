@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>estimador-cag — production monitor</title>
+<style>
+  body {
+    font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+    margin: 2rem;
+    color: #1a1a1a;
+  }
+  h1 { font-size: 1.4rem; }
+  .cards { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0 2rem; }
+  .card {
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    min-width: 180px;
+  }
+  .card .value { font-size: 1.6rem; font-weight: 600; }
+  .card .label { font-size: .8rem; color: #666; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { border: 1px solid #e0e0e0; padding: .45rem .6rem; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { background: #f5f5f5; }
+  .meta { color: #888; font-size: .8rem; margin-bottom: 1.5rem; }
+</style>
+</head>
+<body>
+<h1>estimador-cag — production monitor</h1>
+<p class="meta">generated 2026-12-17T11:05:11.535645+00:00 · 28 requests</p>
+<div class="cards">
+<div class="card"><div class="value">15,172.4 ms</div><div class="label">latency mean</div></div><div class="card"><div class="value">30,948.9 ms</div><div class="label">latency p95</div></div><div class="card"><div class="value">$0.013592</div><div class="label">total cost</div></div><div class="card"><div class="value">10.71%</div><div class="label">error rate</div></div><div class="card"><div class="value">53124</div><div class="label">tokens</div></div><div class="card"><div class="value">43</div><div class="label">llm calls</div></div>
+</div>
+<table>
+<thead><tr>
+  <th>endpoint</th><th>requests</th><th>error rate</th><th>mean ms</th><th>p95 ms</th>
+  <th>cost/req USD</th><th>total USD</th><th>tokens</th><th>llm calls</th>
+</tr></thead>
+<tbody>
+<tr><td>GET /api/v1/context</td><td>5</td><td>0.00%</td><td>9.6</td><td>14.3</td><td>0.000000</td><td>0.000000</td><td>0</td><td>0</td></tr><tr><td>POST /api/v1/estimate/from-transcript</td><td>17</td><td>17.65%</td><td>24,739.5</td><td>120,000.0</td><td>0.000800</td><td>0.013592</td><td>52681</td><td>43</td></tr><tr><td>POST /api/v1/estimate/tasks/hours</td><td>6</td><td>0.00%</td><td>701.4</td><td>1,193.4</td><td>0.000000</td><td>0.000000</td><td>443</td><td>0</td></tr>
+</tbody>
+</table>
+</body>
+</html>
