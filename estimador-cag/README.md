@@ -904,11 +904,17 @@ uv run ruff format --check .
 uv run mypy app frontend
 ```
 
-El pipeline de GitHub Actions (`.github/workflows/ci.yml`) se dispara en `push` a `main`/`feature/**` y en pull requests, y ejecuta tres jobs:
+El pipeline de GitHub Actions (`.github/workflows/ci.yml`) se dispara en `push` a `main`/`feature/**` y en pull requests:
 
 1. **quality** — `ruff` + `mypy`.
 2. **test** — `pytest` (incluye la validación de estructura).
-3. **docker** — build, tests dentro de la imagen y smoke test de `/health` levantando el servicio con Compose.
+3. **web** — `npm ci` + `build:css` + `npm test` del backend Node.
+4. **contract** — `scripts/check_contract.py` valida las rutas consumidas por el backend contra la app FastAPI.
+5. **docker** — build, tests dentro de la imagen y smoke test de `/health`.
+6. **build** — publica las imágenes en GHCR (solo en `main`).
+7. **deploy** — despliega en la instancia por SHA (gateado por `CD_ENABLED`).
+
+El detalle del pipeline y del despliegue está en [`docs/ci-cd.md`](docs/ci-cd.md) y [`docs/deploy-ec2.md`](docs/deploy-ec2.md). Los límites de concurrencia reales del sistema están en [`docs/scalability-estimador.md`](docs/scalability-estimador.md).
 
 ## Docker
 

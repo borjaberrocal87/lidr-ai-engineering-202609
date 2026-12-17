@@ -1,0 +1,30 @@
+# FAILURE MODE 4 — el servicio IA ES alcanzable cuando no debería.
+#
+# Síntoma: todo funciona. Ese es exactamente el problema — este fallo es
+# invisible hasta que alguien apunta un escáner al host.
+#
+#   curl http://localhost:8000/health   ->   200 OK        (debe dar refused)
+#
+# Causa: una entrada `ports:` en el servicio IA. Normalmente se añade depurando
+# y no se quita. Publica el puerto en el HOST, lo que significa que cualquiera
+# que alcance el host puede alcanzar el servicio IA directamente, saltándose el
+# backend de negocio por completo.
+#
+# Fix: borrar el bloque `ports:`. Cuando necesites el puerto para depurar, usa
+# el override de desarrollo:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+#
+# Ojo: el token NO sustituye a esto: autentica a los llamantes, pero la ausencia
+# de puerto publicado es lo que hace al servicio inalcanzable en primer lugar.
+# Defensa en profundidad — ambas, no una.
+services:
+  business-backend:
+    build: ./business-backend
+    ports:
+      - "3000:3000"
+
+  ai-service:
+    build: ./ai-service
+    # ROTO: la frontera de seguridad de toda la sesión, borrada por una línea
+    ports:
+      - "8000:8000"

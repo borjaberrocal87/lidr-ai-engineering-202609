@@ -1,0 +1,52 @@
+# Sesión 15 — el único servicio expuesto a internet.
+#
+# Caddy es lo que antes hacía una PaaS: termina TLS, obtiene y renueva el
+# certificado automáticamente (ACME / Let's Encrypt) y reenvía HTTP plano al
+# backend de negocio dentro de la red privada de Docker.
+#
+# Por qué un dominio es requisito y no preferencia: Let's Encrypt no emite
+# certificados para *.amazonaws.com, así que el DNS público de EC2 no puede
+# obtener uno. El registro A debe apuntar a la Elastic IP ANTES del primer
+# arranque, o el desafío ACME falla y Caddy reintenta con backoff.
+#
+# {$APP_DOMAIN} viene del entorno (docker-compose.prod.yml lo inyecta), así que
+# la misma imagen sirve staging y producción — twelve-factor: cambia la config,
+# no el artefacto.
+
+{$APP_DOMAIN} {
+	# `business-backend` es un nombre de servicio de compose, resuelto por el DNS
+	# interno de Docker. NO es alcanzable desde internet: no publica puerto. La
+	# única entrada es a través de este proxy.
+	reverse_proxy business-backend:3000 {
+		header_up X-Forwarded-Proto https
+
+		# Los endpoints de estimación tardan legítimamente minutos (gpt-5 con
+		# reasoning_effort alto, agente encadenando varias llamadas). El proxy
+		# DEBE ser más paciente que la aplicación, o cortará una petición que el
+		# backend sigue trabajando — y el usuario recibe un 504 opaco mientras el
+		# servidor sigue quemando tokens para nadie. El backend abandona a los
+		# 600 s (AGENT_TIMEOUT_MS / CHUNKING_TIMEOUT_MS) más su overhead.
+		transport http {
+			read_timeout 700s
+			write_timeout 700s
+		}
+	}
+
+	encode zstd gzip
+
+	# Logs estructurados a stdout para que caigan en `docker compose logs` y los
+	# rote el tope del daemon configurado en bootstrap.sh.
+	log {
+		output stdout
+		format json
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		# Caddy se anuncia por defecto; no hay razón para decirle a internet qué
+		# proxy y versión corres.
+		-Server
+	}
+}

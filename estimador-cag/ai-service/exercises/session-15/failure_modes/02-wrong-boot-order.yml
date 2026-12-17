@@ -1,0 +1,29 @@
+# FAILURE MODE 2 — los servicios arrancan en el orden equivocado.
+#
+# Síntoma: `business-backend` entra en crash-loop en el primer `docker compose up`
+# con
+#   Error: connect ECONNREFUSED ... (Postgres todavía no acepta conexiones)
+# y funciona al segundo intento, que es lo que lo hace tan confuso.
+#
+# Causa: `depends_on` como LISTA solo espera a que el contenedor se CREE, no a
+# que el proceso de dentro esté listo para aceptar conexiones. Postgres tarda
+# unos segundos en inicializarse; el backend no espera.
+#
+# Fix: la forma larga con `condition: service_healthy`, más un healthcheck en la
+# dependencia. Compara con el docker-compose.yml real.
+services:
+  business-backend:
+    build: ./business-backend
+    ports:
+      - "3000:3000"
+    # ROTO: espera la creación, no la disponibilidad
+    depends_on:
+      - postgres
+      - ai-service
+
+  ai-service:
+    build: ./ai-service
+
+  postgres:
+    image: postgres:16-alpine
+    # ROTO: sin healthcheck, no hay nada que ESPERAR

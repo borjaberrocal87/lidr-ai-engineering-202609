@@ -53,7 +53,9 @@ async def require_estimate_key(
 # tercer contenedor entra en la red, sin token no llega a ningún endpoint
 # (salvo /health y /docs, exentos para que el healthcheck y la documentación
 # funcionen). Las API keys de S9 siguen siendo la capa 2 (qué puede hacer).
-_SERVICE_TOKEN_EXEMPT_PATHS = frozenset({"/health", "/docs", "/redoc", "/openapi.json"})
+_SERVICE_TOKEN_EXEMPT_PATHS = frozenset(
+    {"/health", "/health/ready", "/docs", "/redoc", "/openapi.json"}
+)
 
 
 async def verify_service_token(

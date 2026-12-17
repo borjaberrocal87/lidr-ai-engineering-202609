@@ -13,6 +13,13 @@ import {
   ProviderError,
   UnavailableError,
 } from "../estimatorClient.js";
+import {
+  ConflictError,
+  RateLimitedError,
+  ServiceUnavailableError,
+  UnauthorizedError,
+  httpStatusFor,
+} from "../estimatorErrors.js";
 
 async function loadFormContext(estimator) {
   try {
@@ -92,12 +99,16 @@ export function estimationsRouter({ repo, estimator }) {
       if (
         error instanceof GuardrailError ||
         error instanceof InputError ||
+        error instanceof UnauthorizedError ||
+        error instanceof RateLimitedError ||
+        error instanceof ConflictError ||
         error instanceof ProviderError ||
         error instanceof ConfigError ||
+        error instanceof ServiceUnavailableError ||
         error instanceof UnavailableError
       ) {
         const context = await loadFormContext(estimator);
-        res.status(error instanceof GuardrailError ? 400 : 502).render("index", {
+        res.status(httpStatusFor(error)).render("index", {
           context,
           values,
           error: error.message,
