@@ -51,9 +51,7 @@ async def _check_vector_db() -> tuple[bool, str]:
 
         factory = get_async_session_factory()
         async with factory() as session:
-            await asyncio.wait_for(
-                session.execute(text("SELECT 1")), timeout=PROBE_TIMEOUT_SECONDS
-            )
+            await asyncio.wait_for(session.execute(text("SELECT 1")), timeout=PROBE_TIMEOUT_SECONDS)
         return True, "ok"
     except Exception as exc:
         return False, type(exc).__name__
@@ -69,9 +67,7 @@ async def _check_redis() -> tuple[bool, str]:
             socket_connect_timeout=PROBE_TIMEOUT_SECONDS,
             socket_timeout=PROBE_TIMEOUT_SECONDS,
         )
-        await asyncio.wait_for(
-            asyncio.to_thread(client.ping), timeout=PROBE_TIMEOUT_SECONDS
-        )
+        await asyncio.wait_for(asyncio.to_thread(client.ping), timeout=PROBE_TIMEOUT_SECONDS)
         return True, "ok"
     except Exception as exc:
         return False, type(exc).__name__
