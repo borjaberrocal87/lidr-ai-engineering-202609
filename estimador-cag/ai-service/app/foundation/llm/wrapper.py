@@ -51,7 +51,7 @@ ROUTER_PRIMARY_NAME = "primary"
 ROUTER_FALLBACK_NAME = "fallback"
 ROUTER_BALANCED_NAME = "estimator"
 
-_DATE_SUFFIX = re.compile(r"-\d{8}$")
+_DATE_SUFFIX = re.compile(r"-\d{4}-\d{2}-\d{2}$|-\d{8}$")
 
 # Coste por 1M de tokens (USD). Actualízalo cuando cambien los precios.
 MODEL_COSTS: dict[str, dict[str, float]] = {
@@ -88,8 +88,9 @@ def _normalise_model_name(model: str) -> str:
 def _canonical_model_name(model: str) -> str:
     """Nombre comparable: sin prefijo de proveedor ni sufijo de fecha.
 
-    Anthropic devuelve el snapshot fechado (``claude-haiku-4-5-20251001``)
-    aunque el deployment se registre con el alias (``claude-haiku-4-5``).
+    Anthropic devuelve el snapshot fechado (``claude-haiku-4-5-20251001``) y
+    OpenAI el suyo (``gpt-4o-mini-2024-07-18``) aunque el deployment se registre
+    con el alias (``claude-haiku-4-5`` / ``gpt-4o-mini``).
     """
     return _DATE_SUFFIX.sub("", _normalise_model_name(model)).lower()
 
@@ -153,7 +154,7 @@ def model_supports_reasoning_effort(model: str) -> bool:
 
 
 def _estimate_cost(model: str, tokens_in: int, tokens_out: int) -> float:
-    base = _normalise_model_name(model)
+    base = _canonical_model_name(model)
     costs = MODEL_COSTS.get(base) or MODEL_COSTS.get(model) or {"input": 0.0, "output": 0.0}
     return round((tokens_in * costs["input"] + tokens_out * costs["output"]) / 1_000_000, 6)
 
