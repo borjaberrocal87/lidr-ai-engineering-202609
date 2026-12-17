@@ -1,0 +1,26 @@
+# FAILURE MODE 3 — el servicio IA es inalcanzable desde el backend de negocio.
+#
+# Síntoma: la página renderiza, pero toda estimación falla con
+#   TypeError: fetch failed (ECONNREFUSED 127.0.0.1:8000)
+# aunque `curl http://localhost:8000/health` funcione DESDE EL HOST.
+#
+# Causa: dentro de un contenedor, `localhost` es ESE contenedor. El backend Node
+# se pregunta a sí mismo por el puerto 8000, donde no hay nada escuchando.
+# Compose provee DNS por nombre de servicio; esa es la dirección a usar.
+#
+# Es el error de red más común del ejercicio, y empeora en cloud: en la
+# instancia EC2 nada se publica al host, así que no hay atajo `localhost` al
+# que caer accidentalmente.
+#
+# Fix: http://ai-service:8000 — el nombre de servicio, no localhost.
+services:
+  business-backend:
+    build: ./business-backend
+    ports:
+      - "3000:3000"
+    environment:
+      # ROTO: dentro del contenedor esto apunta al propio contenedor
+      ESTIMATOR_API_BASE_URL: http://localhost:8000
+
+  ai-service:
+    build: ./ai-service
