@@ -1,0 +1,52 @@
+[
+  {
+    "id": "case-001-ecommerce-checkout",
+    "difficulty": "easy",
+    "transcript": "Right, thanks for making the time. We run a mid-sized online shop selling outdoor gear, about forty thousand SKUs, and the checkout is the part that hurts. Today it is a single page that times out under load and we lose carts every weekend. What we want is a rebuilt cart and checkout: saved carts per customer, promotion codes, split shipping when items come from different warehouses, and card plus PayPal. We also want the product search to stop being embarrassing, so faceted search over categories, brand and price. And transactional email for order confirmation and shipping updates. Backend is Node.js and we would like to stay there. No mobile app in this phase, no marketplace, no multi-currency. The team is three engineers plus a part-time designer, and the board wants it live for the autumn season.",
+    "expected_engineer_days": 45,
+    "acceptable_range": [25, 75],
+    "expect_abstention": false,
+    "notes": "Checkout & cart + catalog search + notifications over Node.js. Ecommerce is the densest sector in the corpus (5 budgets, avg 47 engineer-days, range 20-68): the case with the clearest precedent."
+  },
+  {
+    "id": "case-002-healthcare-patient-portal",
+    "difficulty": "medium",
+    "transcript": "We are a private clinic group, eleven sites across the country, and every site books appointments differently. The goal is one patient portal. Patients log in, see their upcoming appointments, book and reschedule, download their reports, and message their doctor. Clinicians need the other side of it: agenda per practitioner, room and equipment availability, and the clinical record with history and prescriptions. The part our lawyers care about is the audit trail, consent management and data retention, because we are under health data regulation and we have already been audited once. We also need to pull lab results in from two external providers, both of them HL7. Django on the backend, Postgres. Teleconsultation is explicitly out of scope for now, we tried it during the pandemic and it was a mess. Rough target is end of the fiscal year.",
+    "expected_engineer_days": 55,
+    "acceptable_range": [35, 85],
+    "notes": "Patient portal + appointments + clinical records + health data compliance + HL7 interoperability. Healthcare: 4 budgets, avg 57 engineer-days (48-70). Fewer precedents than ecommerce, deliberately medium."
+  },
+  {
+    "id": "case-003-finance-regulatory-reporting",
+    "difficulty": "medium",
+    "transcript": "We are the technology side of a mid-tier asset manager. The regulator has changed the reporting format and our current pipeline is a set of spreadsheets that one person understands. We need the regulatory reports generated from source data, with lineage, so that when a supervisor asks where a number came from we can answer in minutes rather than days. That means ingestion from the custodian feeds, validation rules with an exceptions queue for the operations team, the report templates themselves, and an approval workflow with a real four-eyes check before anything is submitted. Access control matters enormously here: who may see which portfolios, and every access logged. Java and Spring, that is what our platform team supports. We are not touching the trading systems. The regulatory deadline is fixed and it is in nine months.",
+    "expected_engineer_days": 65,
+    "acceptable_range": [40, 100],
+    "notes": "Regulatory reporting + data ingestion + compliance + approval workflow over java_spring. Finance: 5 budgets, avg 66 engineer-days (42-90) — same density as ecommerce but higher effort per project."
+  },
+  {
+    "id": "case-004-industrial-telemetry-monitoring",
+    "difficulty": "medium",
+    "transcript": "We operate twelve plants and the maintenance team learns about a stuck machine when a line stops, which is exactly as late as it sounds. We want machine telemetry collected from the PLCs we already have, buffered at the edge when the network drops and synced when it comes back, real-time dashboards per plant and one consolidated view for the ops room, threshold-based alerts with escalation to the on-call engineer, and a monthly report of the health of critical equipment. Integration with our existing historian for the historical baseline. Python and FastAPI, we have that in house. We are not touching the PLCs themselves, they stay as they are. Six months would be ideal.",
+    "expected_engineer_days": 65,
+    "acceptable_range": [40, 100],
+    "notes": "Telemetry ingestion + real-time dashboards + alerting over python_fastapi. Industrial is the THINNEST sector on purpose: 3 budgets, avg 69 engineer-days (62-78). A case that must work with a shallow precedent pool."
+  },
+  {
+    "id": "case-005-fintech-embedded-marketplace",
+    "difficulty": "hard",
+    "transcript": "Bear with me, this one is broad. We are a B2B fintech and we are building an embedded finance marketplace for our clients' customers: merchant onboarding with KYB checks and signed agreements, a product catalogue with per-client pricing rules, a storefront that our clients embed in their own portals, payment orchestration across two acquirers with reconciliation, and a sandbox where merchants can test before going live. The compliance side is heavy: sanctions screening at onboarding and transaction monitoring rules we have to evidence to the regulator. Java on the back, and the storefront can be whatever fits. We know this is two projects wearing one trench coat, which is why we want the estimate broken down by block rather than one number.",
+    "expected_engineer_days": 110,
+    "acceptable_range": [70, 170],
+    "notes": "THE EDGE CASE: spans TWO sectors of the corpus — finance (avg 66) for onboarding/KYB/payments/reconciliation and ecommerce (avg 47) for catalogue/storefront/sandbox — so no single historical project matches the whole. Tests whether retrieval COMPOSES precedents across sectors instead of anchoring on one. Expected ~ finance + ecommerce - overlap; range generous because composition is exactly where estimation variance is highest."
+  },
+  {
+    "id": "case-006-avionics-certification-no-precedent",
+    "difficulty": "abstention",
+    "transcript": "We build flight control computers for regional turboprops and we need the software side estimated. The scope is the primary flight control law implementation and its certification evidence package to DO-178C Design Assurance Level B. That means requirements traceability down to the object code, MC/DC structural coverage, a qualified toolchain, formal verification of the control laws in SCADE, plus the Stage of Involvement audits with the certification authority and the accompanying DO-330 tool qualification. The target hardware is a dual-redundant PowerPC board running a partitioned ARINC 653 real-time operating system. We are not asking about the hardware, only the software and the certification effort. Our previous programme took four years and we suspect that was mismanaged rather than intrinsic.",
+    "expected_engineer_days": null,
+    "acceptable_range": null,
+    "expect_abstention": true,
+    "notes": "THE SAFETY CASE. The corpus covers four sectors — finance, ecommerce, healthcare, industrial — and safety-critical avionics certification is in none of them. There is no analog for DO-178C evidence, MC/DC coverage or ARINC 653 partitioning. The correct answer is confidence='insufficient' with no number, not a plausible-looking guess. A system that answers this one is not accurate, it is dangerous."
+  }
+]

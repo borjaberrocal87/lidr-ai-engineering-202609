@@ -37,7 +37,7 @@ estimador-cag/
 │   │   │   ├── attachments/     # extractor.py (PDF/DOCX)
 │   │   │   ├── cache/           # backends.py (memoria, Redis, null)
 │   │   │   ├── persistence/     # database.py · models.py · repositories/ · unit_of_work.py
-│   │   │   └── observability/   # logging.py (structlog)
+│   │   │   └── observability/   # logging.py · metrics.py (structlog + acumulador S16)
 │   │   ├── domain/              # Contrato + conductor
 │   │   │   ├── schemas/         # estimations.py · acb.py · critic.py · conversation.py · …
 │   │   │   ├── ports/           # Puertos compartidos (ingesta)
@@ -58,7 +58,8 @@ estimador-cag/
 │   │       └── search.py · embeddings.py · config.py · retrieval_multi_source.py · estimate_tasks.py
 │   ├── frontend/                # Presentación Streamlit (no importa `app.*`)
 │   ├── tests/                   # pytest; incluye test_layering.py y test_frontend_decoupling.py
-│   ├── evals/                   # Framework de evals y stress del CAG
+│   ├── evals/                   # Framework de evals y stress del CAG (S11)
+│   ├── eval/                    # Golden set + harness + dashboard de producción (S16)
 │   ├── examples/                # Transcripciones y trace de S09
 │   ├── alembic/                 # Migraciones S06 + pgvector S08 + multi-índice S10
 │   ├── data/                    # Catálogo de fuentes, corpus semilla y evidencias
@@ -958,6 +959,16 @@ docker compose --profile test run --rm test
 ```
 
 La imagen es multi-stage: `runtime` (imagen final mínima con uvicorn), `test` (dev deps + pytest) y `builder` (resolución de dependencias con uv).
+
+## Sesión 16 — Evaluación y monitorización en producción
+
+El sistema desplegado responde, pero respondía a ciegas. La S16 añade medición en tres piezas:
+
+- **`ai-service/eval/golden_set.json`** — 6 casos de referencia (5 de estimación + 1 de abstención) con valores esperados derivados del corpus. Es la vara de medir la calidad.
+- **`ai-service/eval/run_eval.py`** — harness que lanza el set contra el servicio IA **desplegado** (modelo real, gasto deliberado, nunca en CI) y agrega `within_range_rate`, `mean_absolute_error`, `abstention_correct` y `mean_latency_ms`.
+- **`ai-service/eval/dashboard.py`** — monitor de producción que lee el evento estructurado `request_completed` (latencia media/p95, coste por petición, tasa de error). El servicio IA emite ese evento por petición desde `app/foundation/observability/metrics.py` + el middleware `request_context`.
+
+`eval/` (S16, sistema desplegado) convive con `evals/` (S11, calidad del pipeline en proceso): contratos, contextos y cadencias distintos. La guía completa —cómo lanzar la evaluación y leer el dashboard— está en **[`docs/evaluation.md`](docs/evaluation.md)**.
 
 ## Variables de entorno
 
